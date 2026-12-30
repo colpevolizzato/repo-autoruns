@@ -1,8 +1,8 @@
-// Traits of a command, or of a script it starts, that deserve attention.
-// isSuspicious() below says how they add up.
+// The things that make a command look dodgy.
 //
-// The input is hostile, so every repetition in these regexes is bounded: an
-// unbounded one can take minutes on a file written for the purpose.
+// Careful when touching these regexes: someone can write a file on purpose to
+// make them crawl. That happened in testing, a scan just hung. So every
+// repetition has an upper limit.
 import path from 'node:path';
 
 const DOWNLOADER = String.raw`(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b`;
@@ -44,7 +44,8 @@ const PATTERNS = [
   ]],
 ];
 
-// The only emoji made with "tag" characters: the flags of England, Scotland and Wales.
+// The English, Scottish and Welsh flag emoji are built from the same invisible
+// characters we're hunting, so strip those three out first.
 const tagged = (s) => String.fromCodePoint(...[...s].map((c) => 0xe0000 + c.charCodeAt(0)), 0xe007f);
 const FLAGS = new RegExp(`\u{1F3F4}(?:${['gbeng', 'gbsct', 'gbwls'].map(tagged).join('|')})`, 'gu');
 
@@ -66,8 +67,8 @@ export function hiddenText(original) {
 const HASH_COMMENTS = new Set(['.sh', '.bash', '.zsh', '.py', '.rb', '.pl', '.ps1', '.yml', '.yaml', '.toml', '']);
 const SLASH_COMMENTS = new Set(['.js', '.mjs', '.cjs', '.ts', '.mts', '.cts', '.jsx', '.tsx', '.rs', '.go', '.php', '.gradle', '.kts', '.java']);
 
-// Drop whole-line comments, so that documentation such as "# curl x | sh" is not
-// a match. Only for known languages: elsewhere "#" may be code.
+// A comment saying "# curl ... | sh" isn't a threat. We only strip comments in
+// languages we recognise, since elsewhere "#" might well be code.
 function withoutComments(text, file) {
   const ext = path.posix.extname(file).toLowerCase();
   if (HASH_COMMENTS.has(ext)) return text.replace(/^[ \t]*#.*$/gm, '');
@@ -75,16 +76,16 @@ function withoutComments(text, file) {
   return text;
 }
 
-/** Collapse runs of whitespace: "\\s+" is then cheap wherever it appears. */
+// Squash long runs of spaces and newlines, otherwise "\s+" gets expensive.
 export const squeeze = (text) => text.replace(/\s{2,}/g, (s) => (s.includes('\n') ? '\n' : ' '));
 
-/** Signals in a command line (no file) or in the content of a script. */
+// Pass a file name when the text is a script, leave it out for a command line.
 export function findSignals(text, file) {
   const found = [];
   const add = (id, strength, message) => found.push({ id, strength, message, ...(file && { file }) });
   const code = squeeze(file ? withoutComments(text, file) : text);
   for (const [id, strength, message, regexes] of PATTERNS) {
-    // A README-like mention of "node data.json" inside a script is not a launch.
+    // inside JS, "node data.json" is usually just a string in an error message
     if (id === 'runs-data-file' && file && !HASH_COMMENTS.has(path.posix.extname(file).toLowerCase())) continue;
     if (regexes.some((re) => re.test(code))) add(id, strength, message);
   }
@@ -96,15 +97,13 @@ export function findSignals(text, file) {
   return found;
 }
 
-// Weak signals that bring something in, send something out or conceal content.
-// The others ("hidden", "dynamic-code") are common in ordinary build scripts.
+// On their own, "hidden" and "dynamic-code" show up in loads of normal build
+// scripts. They only matter next to one of these.
 const CHANNELS = new Set(['network', 'throwaway-host', 'secrets', 'blob', 'binary']);
 
-/**
- * One strong signal is enough. Weak ones need company, and add up only within
- * one file, together with the command that starts it: a big build doing
- * unrelated things in 20 files is normal.
- */
+// One strong signal is enough. Weak ones have to show up together in the same
+// file: at first we added them up across all files, and VS Code itself got
+// flagged because of an eval() in one place and something else in another.
 export function isSuspicious(signals) {
   if (signals.some((s) => s.strength === 'strong')) return true;
   const places = new Set(signals.map((s) => s.file));

@@ -1,12 +1,14 @@
 # repo-autoruns
 
-**See what a repository will run by itself, before you open it.**
+[Leggilo in italiano](README.it.md)
 
-[Italiano](README.it.md)
+Some project folders start running commands as soon as you touch them. You open one in VS Code and a task fires. You start an AI agent in it and a hook runs. You type `npm install` and there goes a postinstall script.
 
-Opening a folder is no longer a passive act. Editors run tasks, AI agents run hooks and start MCP servers, package managers run install scripts, git runs hooks. Attackers know it: in the "Contagious Interview" campaign, fake recruiters send developers a take-home test whose `.vscode/tasks.json` [runs malware as soon as the folder is opened and trusted](https://about.gitlab.com/blog/how-to-detect-and-prevent-contagious-interview-ide-attacks/).
+Most of the time that's fine. Sometimes it isn't: there are [fake job interviews](https://about.gitlab.com/blog/how-to-detect-and-prevent-contagious-interview-ide-attacks/) where the "coding test" you're sent installs malware the moment you open it and click "Trust".
 
-`repo-autoruns` lists all of that in one place. It has no dependencies, and it never runs anything from the repository it scans.
+So before opening a folder you got from someone else, run this on it. It tells you what would start on its own, and when. It only reads files, it never runs anything from them, and it has no dependencies.
+
+Here's what it prints for a trap folder:
 
 ```console
 $ repo-autoruns take-home-test
@@ -37,31 +39,41 @@ When you install dependencies
       when   npm install (also pnpm, yarn and bun)
 ```
 
-## Use it
+A "linting" task that runs a font file is not something you want to find out about later.
 
-You need Node.js 20 or later, and git for the `npx github:` form.
+## Running it
+
+You need Node.js 20 or newer (and git, if you use `npx` like this):
 
 ```sh
-# Without cloning: the archive is read in memory, nothing is written to disk
+# a GitHub repo, without cloning it
 npx github:colpevolizzato/repo-autoruns https://github.com/someone/some-repo
 
-# A folder you already have, such as an unzipped "coding test"
+# a folder you already have
 npx github:colpevolizzato/repo-autoruns ./some-folder
 ```
 
-| Option | |
-|---|---|
-| `--all` | also show notes: things that need one more step to run |
-| `--json`, `--markdown` | other output formats |
-| `--fail-on <level>` | exit with 1 from this level up: `suspicious` (default), `runs`, `note`, `never` |
-| `--write-baseline <file>` | accept everything found now |
-| `--baseline <file>` | hide what was accepted |
+Options:
 
-Exit codes: `0` nothing at that level, `1` something found, `2` error.
+- `--all` also shows the minor stuff (notes)
+- `--json` or `--markdown` if you want to feed the output to something else
+- `--fail-on suspicious|runs|note|never` decides when it exits with 1. The default is `suspicious`
+- `--write-baseline file` saves what's there now as "ok, I've seen it"
+- `--baseline file` hides whatever you saved that way
 
-## Watch your own project
+Exit code 0 means nothing at that level, 1 means it found something, 2 means something went wrong.
 
-A pull request that adds an auto-run is easy to miss in review. The GitHub Action marks the line and can block the merge:
+## Reading the results
+
+`SUSPICIOUS` means it starts by itself and also looks dodgy: it downloads something and runs it, runs a font or an image as a program, hides its code, that kind of thing. Don't open the folder before you've understood why.
+
+`RUNS` means it starts by itself. Usually it's perfectly normal. Read the command and decide.
+
+`note` is for things that need one more step from you, or only happen inside a container or a subfolder.
+
+## In your own project
+
+It's easy to approve a pull request without noticing that it added something that runs automatically. There's a GitHub Action for that:
 
 ```yaml
 on: pull_request
@@ -78,36 +90,30 @@ jobs:
           baseline: .github/autoruns-baseline.json
 ```
 
-Create the baseline once with `--write-baseline .github/autoruns-baseline.json` and commit it. An accepted entry counts as new again when its command changes, **or when a script it loads changes**. A pull request can also edit the baseline, so look at changes to that file (a `CODEcolpevolizzatoS` rule helps). The tool never reads a baseline unless you name it.
+You'll probably already have a few legit ones, so create the baseline once with `--write-baseline .github/autoruns-baseline.json` and commit it. If one of those commands changes later, or a script it loads changes, it shows up again. Keep an eye on changes to the baseline file itself too (a `CODEOWNERS` rule does the job).
 
-## What it looks at
+## What gets checked
 
-| When | What |
-|---|---|
-| **Opening** | VS Code tasks, settings and `.code-workspace` files; dev containers; JetBrains startup tasks; hooks for Claude Code, Codex, Copilot, Cursor and Gemini CLI; MCP servers; settings that send your AI requests and API key to another server; invisible text in `CLAUDE.md`, `AGENTS.md`, rules and skills; Vim and Emacs project files |
-| **Entering in a terminal** | direnv, mise |
-| **Installing** | npm, pnpm, yarn and bun scripts, `.npmrc`, `.pnpmfile`, `yarnPath`, `binding.gyp`; Composer; `setup.py` and in-repo Python build backends; Gemfile |
-| **Using git** | hooks and settings inside `.git` (they matter when a project arrives as a zip); repositories hidden in a subfolder; submodule tricks; husky, lefthook, pre-commit |
-| **Building** | `build.rs`, `.cargo/config.toml`, Gradle, Maven, MSBuild |
+- On opening: VS Code tasks, settings and workspace files, dev containers, JetBrains startup tasks, Vim and Emacs project files
+- AI agents: hooks for Claude Code, Codex, Copilot, Cursor and Gemini CLI, MCP servers, settings that redirect your API key somewhere else, invisible text hidden in `CLAUDE.md`, `AGENTS.md` and friends
+- In the terminal: direnv, mise
+- On install: npm, pnpm, yarn and bun scripts, `.npmrc`, `.pnpmfile`, `binding.gyp`, Composer, `setup.py`, Python build backends, Gemfile
+- With git: hooks and config inside `.git` (matters when you get a project as a zip), repos hidden in subfolders, submodule tricks, husky, lefthook, pre-commit
+- On build: `build.rs`, `.cargo/config.toml`, Gradle, Maven, MSBuild
 
-It then follows each command into the scripts it loads, through npm scripts and imports, and looks for warning signs there too.
+When a command calls a script, it opens that script too, and the ones it imports.
 
-### Levels
+## What it can't do
 
-- **SUSPICIOUS**: runs by itself *and* shows warning signs. For example it downloads and runs code, runs a font or an image as a program, decodes hidden code, is obfuscated, or uses the network while hiding its window.
-- **RUNS**: starts by itself. Usually legitimate: read the command and decide.
-- **note**: needs one more step, runs in a container, or belongs to a subfolder.
+It can't tell you a repo is safe. If the malware is inside the app and only starts when you run `npm start` or the tests yourself, this won't see it. It doesn't look inside dependencies either.
 
-## What it does not do
+The warning signs are just patterns, and someone careful can get around them. That's why it lists everything that auto-runs, not only the suspicious bits.
 
-- **It does not tell you that a repository is safe.** Malware in the application itself, which runs when *you* type `npm start` or `npm test`, is outside its scope. So is the code of the dependencies.
-- The warning signs are pattern matching. A careful attacker can avoid them, which is why every auto-run is listed, suspicious or not.
-- Most editors and agents ask you to trust a folder first. The tool describes what happens after you say yes.
-- Formats change. The rules for Cursor hooks and the location of the Gemini CLI settings could not be checked against official documentation when this version was written; corrections are welcome.
+I couldn't check the Cursor hooks format or the Gemini CLI settings path against official docs, so if something's off there, please tell me.
 
-For code you do not trust, use a virtual machine or a disposable container.
+If you really don't trust some code, open it in a VM.
 
-## Use it from code
+## Using it from code
 
 ```js
 import { fromDirectory, scan } from 'repo-autoruns';
@@ -117,8 +123,8 @@ const { findings } = scan(fromDirectory('./some-folder'));
 
 ## Contributing
 
-Know another file that makes a tool run something by itself? See [CONTRIBUTING.md](CONTRIBUTING.md): most additions are a few lines in [src/detectors.js](src/detectors.js) and a test.
+If you know another file that makes some tool run things on its own, I'd like to hear about it. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to add it, it's usually a few lines.
 
 ## License
 
-[MIT](LICENSE)
+Free to use. If you use it commercially, credit me. That's all, details in [LICENSE](LICENSE).

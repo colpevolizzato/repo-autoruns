@@ -1,5 +1,5 @@
-// Fixtures are plain objects on purpose: real trap files in this repo would
-// fire on whoever opens it.
+// The fake files are objects on purpose. Real ones in the repo would go off for
+// anyone who opened it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fromObject, reaches, scan } from '../src/index.js';

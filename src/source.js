@@ -1,5 +1,5 @@
-// Where files come from: a folder on disk, a GitHub archive kept in memory, or
-// a plain object (used by the tests). Nothing here executes or writes anything.
+// Reading the files, either from a folder or straight from a GitHub tarball
+// (kept in memory, never unpacked to disk). The tests use plain objects.
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
@@ -18,18 +18,18 @@ class Source {
     this.notes = notes;
     this.readFn = readFn;
     this.cache = new Map();
-    // Windows and macOS match file names without regard to case, so ".VSCode"
-    // works there as ".vscode": look everything up in lower case.
+    // Windows and macOS don't care about case, so ".VSCode/Tasks.json" works
+    // just as well as the normal spelling. Look things up in lower case.
     this.byLower = new Map(paths.map((p) => [p.toLowerCase(), p]));
   }
 
-  /** The real path for a repo-relative path, or undefined when it is not there. */
+  // returns the path as it's really spelled, or undefined
   find(p) {
     const norm = path.posix.normalize(p.replaceAll('\\', '/')).replace(/^\.\//, '');
     return norm.startsWith('../') ? undefined : this.byLower.get(norm.toLowerCase());
   }
 
-  /** File content as text (first 2 MB), or null when it can't be read. */
+  // only the first 2 MB, null if unreadable
   read(p) {
     if (!this.cache.has(p)) {
       const buf = this.readFn(p);
@@ -70,7 +70,8 @@ export function fromDirectory(dir) {
       let isDir = e.isDirectory();
       let isFile = e.isFile();
       if (e.isSymbolicLink()) {
-        // Follow links only while they stay in the folder: ".vscode" can be one.
+        // .vscode itself can be a symlink, so we do follow them, but never
+        // outside the folder being scanned
         try {
           childAbs = fs.realpathSync(childAbs);
           if (!inside(childAbs)) continue;
@@ -115,7 +116,7 @@ export function fromDirectory(dir) {
   }, notes);
 }
 
-/** Recognise github:owner/repo[#ref] and https://github.com/owner/repo[/tree/ref]. */
+// Accepts the various ways people paste a GitHub address
 export function parseGitHub(spec) {
   const m =
     /^github:([\w.-]+)\/([\w.-]+?)(?:#(.+))?$/.exec(spec) ??
@@ -148,7 +149,8 @@ export async function fromGitHub({ owner, repo, ref }, fetchFn = fetch) {
   return new Source(name, [...files.keys()], (p) => files.get(p) ?? null);
 }
 
-/** Read a tar stream into Map(path without the top folder -> Buffer). */
+// A minimal tar reader, so we don't need a dependency just for this.
+// GitHub puts everything under one top folder, which we drop.
 export async function readTar(stream) {
   const files = new Map();
   const links = [];
@@ -160,7 +162,7 @@ export async function readTar(stream) {
   const finish = () => {
     const body = Buffer.concat(entry.chunks);
     if (entry.type === 'x') {
-      // pax records: "<length> <key>=<value>\n", the length counting itself.
+      // pax headers are "<length> <key>=<value>\n" (length includes itself)
       for (let at = 0; at < body.length; ) {
         const space = body.indexOf(0x20, at);
         const len = parseInt(body.toString('latin1', at, space), 10);
@@ -217,7 +219,7 @@ export async function readTar(stream) {
   }
   if (entry || pending.length) throw new SourceError('the archive is cut short');
 
-  // Make symlinks inside the repo look like the files they point to.
+  // same symlink handling as for folders
   for (const [from, target] of links) {
     const to = path.posix.normalize(path.posix.join(path.posix.dirname(from), target));
     if (to.startsWith('../') || path.posix.isAbsolute(target)) continue;

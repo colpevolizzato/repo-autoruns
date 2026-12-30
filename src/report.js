@@ -1,5 +1,5 @@
-// Everything printed here can come from a hostile repo: control characters could
-// rewrite the terminal, and markup could forge parts of a Markdown report.
+// Watch out: names and commands come from the scanned repo. Without escaping,
+// a file could repaint your terminal or fake a row in the report.
 
 const HEADINGS = {
   open: 'When you open the folder in an editor or AI agent',
@@ -11,7 +11,7 @@ const HEADINGS = {
 const LABELS = { suspicious: 'SUSPICIOUS', runs: 'RUNS', note: 'note' };
 const MAX_COMMAND = 300;
 
-/** Make text safe to print on one line: invisible characters become visible. */
+// one line, with invisible characters spelled out
 export function printable(text) {
   return String(text)
     .replace(/\r?\n/g, ' \u23CE ')

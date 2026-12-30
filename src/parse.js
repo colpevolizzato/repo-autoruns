@@ -1,6 +1,6 @@
-// Small, dependency-free parsers for the config formats we need to read.
+// Just enough parsing for the config files we care about.
 
-/** Parse JSON with comments, trailing commas and a BOM, as editors accept it. */
+// JSON the way editors accept it: comments, trailing commas, BOM
 export function parseJsonc(text) {
   let out = '';
   let i = text.charCodeAt(0) === 0xfeff ? 1 : 0;
@@ -18,7 +18,7 @@ export function parseJsonc(text) {
       i = end === -1 ? text.length : end + 2;
       out += ' ';
     } else if (c === ',') {
-      // Drop the comma when only whitespace and comments separate it from a closer.
+      // skip it if it's a trailing comma
       const rest = /^(?:\s|\/\/[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)*/.exec(text.slice(i + 1, i + 5000))[0];
       const next = text[i + 1 + rest.length];
       if (next !== '}' && next !== ']') out += c;
@@ -31,11 +31,8 @@ export function parseJsonc(text) {
   return JSON.parse(out);
 }
 
-/**
- * Parse the subset of TOML used by tool configs: tables, arrays of tables,
- * dotted and quoted keys, strings, arrays and inline tables. Numbers, booleans
- * and dates come back as raw strings, except true/false. Throws on bad input.
- */
+// Not a full TOML parser. Numbers and dates come back as strings, which is fine
+// here because we only ever care about commands.
 export function parseToml(text) {
   const root = Object.create(null);
   let table = root;
@@ -81,7 +78,7 @@ export function parseToml(text) {
       } else s += text[i++];
     }
     i += close.length;
-    // A multiline string may end with up to two extra quotes.
+    // TOML allows up to two extra quotes before the closing ones
     while (multi && text[i] === q) s += text[i++];
     return s;
   };
@@ -172,7 +169,7 @@ export function parseToml(text) {
   return root;
 }
 
-/** Parse git's INI dialect into [{ key: 'section.sub.name', value, line }]. */
+// git config files, flattened to "section.sub.name" keys
 export function parseGitConfig(text) {
   const entries = [];
   let section = '';

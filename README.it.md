@@ -1,41 +1,43 @@
 # repo-autoruns
 
-**Scopri cosa si esegue da solo in un repository, prima di aprirlo.**
+[Read it in English](README.md)
 
-[English](README.md)
+Certe cartelle di progetto si mettono a eseguire comandi appena le tocchi. Ne apri una con VS Code e parte un task. Ci avvii un agente AI e scatta un hook. Scrivi `npm install` ed ecco uno script di postinstall.
 
-Aprire una cartella non è più un gesto innocuo. Gli editor avviano task, gli agenti AI eseguono hook e server MCP, i gestori di pacchetti lanciano script di installazione, git esegue i suoi hook. Chi attacca lo sa: nella campagna "Contagious Interview" finti recruiter mandano agli sviluppatori un test tecnico il cui `.vscode/tasks.json` [esegue malware appena la cartella viene aperta e autorizzata](https://about.gitlab.com/blog/how-to-detect-and-prevent-contagious-interview-ide-attacks/).
+Di solito va benissimo così. A volte no: girano [finti colloqui di lavoro](https://about.gitlab.com/blog/how-to-detect-and-prevent-contagious-interview-ide-attacks/) in cui il "test tecnico" che ti mandano installa un malware appena lo apri e clicchi su "Mi fido".
 
-`repo-autoruns` elenca tutto questo in un unico posto. Non ha dipendenze e non esegue mai nulla del repository che analizza.
+Quindi, prima di aprire una cartella che ti ha passato qualcun altro, falla controllare da questo. Ti dice cosa partirebbe da solo e quando. Legge i file e basta, non esegue niente di quello che trova, e non ha dipendenze.
 
 ## Come si usa
 
-Serve Node.js 20 o successivo, e git per la forma `npx github:`.
+Serve Node.js 20 o più recente (e git, se usi `npx` così):
 
 ```sh
-# Senza clonare: l'archivio viene letto in memoria, nulla viene scritto su disco
+# un repo GitHub, senza clonarlo
 npx github:colpevolizzato/repo-autoruns https://github.com/qualcuno/un-repo
 
-# Una cartella che hai già, per esempio un "test tecnico" ricevuto come zip
+# una cartella che hai già
 npx github:colpevolizzato/repo-autoruns ./una-cartella
 ```
 
-Con `--all` vedi anche le note, con `--json` e `--markdown` cambi formato. Le altre opzioni e la GitHub Action per controllare le pull request sono descritte nel [README in inglese](README.md).
+Con `--all` vedi anche le cose minori, con `--json` o `--markdown` cambi formato. Le altre opzioni e la GitHub Action sono spiegate nel [README in inglese](README.md).
 
 ## Come leggere il risultato
 
-- **SUSPICIOUS**: parte da solo *e* mostra segnali d'allarme. Per esempio scarica ed esegue codice, esegue un font o un'immagine come programma, decodifica codice nascosto oppure usa la rete nascondendo la finestra.
-- **RUNS**: parte da solo. Di solito è legittimo: leggi il comando e decidi tu.
-- **note**: serve un passaggio in più, gira in un container o riguarda una sottocartella.
+`SUSPICIOUS` vuol dire che parte da solo e in più ha l'aria losca: scarica qualcosa e lo esegue, lancia un font o un'immagine come fosse un programma, nasconde il codice, cose così. Non aprire la cartella finché non hai capito perché.
 
-## Cosa non fa
+`RUNS` vuol dire che parte da solo. Quasi sempre è normalissimo. Leggi il comando e decidi tu.
 
-- **Non dice che un repository è sicuro.** Il malware nell'applicazione stessa, che parte quando sei *tu* a scrivere `npm start`, è fuori dal suo raggio. Lo stesso vale per il codice delle dipendenze.
-- I segnali d'allarme sono ricerche di schemi noti: un attaccante attento può evitarli. Per questo ogni avvio automatico viene elencato, sospetto o no.
-- Quasi tutti gli editor e gli agenti chiedono prima se ti fidi della cartella. Lo strumento descrive cosa succede dopo il tuo sì.
+`note` sono le cose che richiedono un passaggio in più da parte tua, oppure succedono solo dentro un container o in una sottocartella.
 
-Per il codice di cui non ti fidi usa una macchina virtuale o un container usa e getta.
+## Cosa non può fare
+
+Non può dirti che un repo è sicuro. Se il malware sta dentro l'applicazione e parte solo quando sei tu a lanciare `npm start` o i test, questo non lo vede. E non guarda dentro le dipendenze.
+
+I segnali d'allarme sono solo schemi, e chi sta attento può aggirarli. Per questo elenca tutto quello che parte da solo, non solo le cose sospette.
+
+Se di un codice proprio non ti fidi, aprilo in una macchina virtuale.
 
 ## Licenza
 
-[MIT](LICENSE)
+È gratis. Se lo usi per scopi commerciali, cita l'autore. Tutto qui, i dettagli sono in [LICENSE](LICENSE).

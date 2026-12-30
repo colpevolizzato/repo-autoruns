@@ -1,4 +1,4 @@
-// Entry point of the GitHub Action (see action.yml).
+// What runs when this is used as a GitHub Action
 import fs from 'node:fs';
 import { applyBaseline, fromDirectory, LEVELS, reaches, readBaseline, scan, summary, toMarkdown, toText } from './index.js';
 import { printable } from './report.js';
@@ -13,7 +13,7 @@ try {
 
   const folder = input('path') || '.';
   let result = scan(fromDirectory(folder));
-  // actions/checkout itself writes to .git, which is never part of a commit.
+  // checkout writes its own stuff into .git, that's not from the pull request
   result.findings = result.findings.filter((f) => !/^\.git\//i.test(f.file));
   if (input('baseline')) result = applyBaseline(result, readBaseline(input('baseline')));
 
