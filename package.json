@@ -1,0 +1,37 @@
+{
+  "name": "repo-autoruns",
+  "version": "0.1.0",
+  "description": "See what a repository will run by itself before you open it: editor tasks, AI agent hooks, MCP servers, install scripts, git hooks and more.",
+  "type": "module",
+  "bin": {
+    "repo-autoruns": "src/cli.js"
+  },
+  "exports": "./src/index.js",
+  "files": [
+    "src",
+    "README.md",
+    "README.it.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "security",
+    "supply-chain",
+    "malware",
+    "vscode",
+    "tasks",
+    "claude-code",
+    "cursor",
+    "mcp",
+    "hooks",
+    "postinstall",
+    "devcontainer",
+    "cli"
+  ],
+  "license": "MIT"
+}

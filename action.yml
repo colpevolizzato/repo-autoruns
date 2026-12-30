@@ -1,0 +1,18 @@
+name: repo-autoruns
+description: Flag files in a pull request that make editors, AI agents, package managers or git run something by themselves.
+branding:
+  icon: eye
+  color: orange
+inputs:
+  path:
+    description: Folder to scan.
+    default: .
+  fail-on:
+    description: "Fail from this level up: suspicious, runs, note or never."
+    default: suspicious
+  baseline:
+    description: File listing the findings you already accepted (made with --write-baseline).
+    default: ""
+runs:
+  using: node24
+  main: src/action.js
