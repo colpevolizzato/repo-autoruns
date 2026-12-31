@@ -1,6 +1,6 @@
-// Just enough parsing for the config files we care about.
+// just enough parsing for the configs we care about
 
-// JSON the way editors accept it: comments, trailing commas, BOM
+// editors accept comments, trailing commas and a BOM, so we do too
 export function parseJsonc(text) {
   let out = '';
   let i = text.charCodeAt(0) === 0xfeff ? 1 : 0;
@@ -18,7 +18,7 @@ export function parseJsonc(text) {
       i = end === -1 ? text.length : end + 2;
       out += ' ';
     } else if (c === ',') {
-      // skip it if it's a trailing comma
+      // trailing comma? drop it
       const rest = /^(?:\s|\/\/[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)*/.exec(text.slice(i + 1, i + 5000))[0];
       const next = text[i + 1 + rest.length];
       if (next !== '}' && next !== ']') out += c;
@@ -31,8 +31,8 @@ export function parseJsonc(text) {
   return JSON.parse(out);
 }
 
-// Not a full TOML parser. Numbers and dates come back as strings, which is fine
-// here because we only ever care about commands.
+// not a full TOML parser. numbers and dates stay strings,
+// we only care about commands anyway
 export function parseToml(text) {
   const root = Object.create(null);
   let table = root;
@@ -78,7 +78,7 @@ export function parseToml(text) {
       } else s += text[i++];
     }
     i += close.length;
-    // TOML allows up to two extra quotes before the closing ones
+    // yes, TOML allows 1-2 extra quotes before the closing ones
     while (multi && text[i] === q) s += text[i++];
     return s;
   };
@@ -169,7 +169,7 @@ export function parseToml(text) {
   return root;
 }
 
-// git config files, flattened to "section.sub.name" keys
+// git config -> flat "section.sub.name" keys
 export function parseGitConfig(text) {
   const entries = [];
   let section = '';

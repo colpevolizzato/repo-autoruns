@@ -1,4 +1,4 @@
-// What runs when this is used as a GitHub Action
+// the GitHub Action bit
 import fs from 'node:fs';
 import { applyBaseline, fromDirectory, LEVELS, reaches, readBaseline, scan, summary, toMarkdown, toText } from './index.js';
 import { printable } from './report.js';
@@ -13,7 +13,7 @@ try {
 
   const folder = input('path') || '.';
   let result = scan(fromDirectory(folder));
-  // checkout writes its own stuff into .git, that's not from the pull request
+  // actions/checkout puts stuff in .git, not our business
   result.findings = result.findings.filter((f) => !/^\.git\//i.test(f.file));
   if (input('baseline')) result = applyBaseline(result, readBaseline(input('baseline')));
 

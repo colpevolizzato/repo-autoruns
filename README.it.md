@@ -1,43 +1,40 @@
 # repo-autoruns
 
-[Read it in English](README.md)
+([English here](README.md))
 
-Certe cartelle di progetto si mettono a eseguire comandi appena le tocchi. Ne apri una con VS Code e parte un task. Ci avvii un agente AI e scatta un hook. Scrivi `npm install` ed ecco uno script di postinstall.
+Anche solo aprire una cartella può far partire roba sul tuo PC: task di VS Code, hook degli agenti AI, script di `npm install`, hook di git... Di solito è innocua, ma non sempre. In giro ci sono [finti colloqui di lavoro](https://about.gitlab.com/blog/how-to-detect-and-prevent-contagious-interview-ide-attacks/) dove il "test tecnico" ti installa un malware appena lo apri e clicchi su "Mi fido".
 
-Di solito va benissimo così. A volte no: girano [finti colloqui di lavoro](https://about.gitlab.com/blog/how-to-detect-and-prevent-contagious-interview-ide-attacks/) in cui il "test tecnico" che ti mandano installa un malware appena lo apri e clicchi su "Mi fido".
+Questo programmino guarda dentro una cartella (o un repo GitHub) e ti dice cosa partirebbe da solo. Legge soltanto, non esegue niente, e oltre a Node non serve installare altro.
 
-Quindi, prima di aprire una cartella che ti ha passato qualcun altro, falla controllare da questo. Ti dice cosa partirebbe da solo e quando. Legge i file e basta, non esegue niente di quello che trova, e non ha dipendenze.
+## Provalo
 
-## Come si usa
-
-Serve Node.js 20 o più recente (e git, se usi `npx` così):
+Serve Node 20 o più recente (e git se usi `npx`):
 
 ```sh
-# un repo GitHub, senza clonarlo
 npx github:colpevolizzato/repo-autoruns https://github.com/qualcuno/un-repo
-
-# una cartella che hai già
 npx github:colpevolizzato/repo-autoruns ./una-cartella
 ```
 
-Con `--all` vedi anche le cose minori, con `--json` o `--markdown` cambi formato. Le altre opzioni e la GitHub Action sono spiegate nel [README in inglese](README.md).
+Con un link GitHub non devi nemmeno clonare.
 
-## Come leggere il risultato
+## Cosa vogliono dire le scritte
 
-`SUSPICIOUS` vuol dire che parte da solo e in più ha l'aria losca: scarica qualcosa e lo esegue, lancia un font o un'immagine come fosse un programma, nasconde il codice, cose così. Non aprire la cartella finché non hai capito perché.
+- `SUSPICIOUS`: parte da solo *e* puzza (scarica ed esegue roba, lancia un font come se fosse codice, nasconde quello che fa...). Prima di aprire, capisci perché.
+- `RUNS`: parte da solo. Quasi sempre va bene, leggi il comando.
+- `note`: richiede un passaggio in più da parte tua, o succede solo in un container o in una sottocartella. Si vede con `--all`.
 
-`RUNS` vuol dire che parte da solo. Quasi sempre è normalissimo. Leggi il comando e decidi tu.
+Le altre opzioni te le spiega `--help`. Per la GitHub Action guarda il [README in inglese](README.md).
 
-`note` sono le cose che richiedono un passaggio in più da parte tua, oppure succedono solo dentro un container o in una sottocartella.
+## Cosa non fa
 
-## Cosa non può fare
+Non ti dice che un repo è sicuro. Il malware nascosto nell'applicazione, che aspetta che sia *tu* a scrivere `npm start`, passa liscio, e anche quello nelle dipendenze. I segnali d'allarme sono solo schemi: per questo elenca tutto e non solo le cose che fanno paura.
 
-Non può dirti che un repo è sicuro. Se il malware sta dentro l'applicazione e parte solo quando sei tu a lanciare `npm start` o i test, questo non lo vede. E non guarda dentro le dipendenze.
-
-I segnali d'allarme sono solo schemi, e chi sta attento può aggirarli. Per questo elenca tutto quello che parte da solo, non solo le cose sospette.
-
-Se di un codice proprio non ti fidi, aprilo in una macchina virtuale.
+E se di qualcosa proprio non ti fidi, usa una macchina virtuale.
 
 ## Licenza
 
-È gratis. Se lo usi per scopi commerciali, cita l'autore. Tutto qui, i dettagli sono in [LICENSE](LICENSE).
+[MIT](LICENSE). È gratis e open source.
+
+## Grazie
+
+Grazie a tutti quelli che mi danno credito. Non siete obbligati, quindi vale ancora di più.

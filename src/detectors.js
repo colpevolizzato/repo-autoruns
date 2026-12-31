@@ -1,8 +1,6 @@
-// This is the list of files we know can get something to run on its own.
-//
-// Each entry is a path regex (matched against the lower-cased path) plus a
-// run() function. Whatever comes before the match is treated as the project
-// folder, so "sub/.vscode/tasks.json" belongs to "sub".
+// Every file we know of that can make something run by itself.
+// Regex on the path (lowercase) + what to do with it. Whatever is in front of
+// the match is the project folder: sub/.vscode/tasks.json belongs to sub/
 import { parseGitConfig, parseJsonc, parseToml } from './parse.js';
 import { hiddenText } from './signals.js';
 
@@ -12,13 +10,13 @@ const list = (v) => (Array.isArray(v) ? v : []);
 
 const quote = (s) => (/[\s"']/.test(s) ? JSON.stringify(s) : s);
 function commandLine(command, args) {
-  // VS Code also accepts { value, quoting } where you'd expect a string
+  // vscode also takes { value, quoting } instead of a plain string, ugh
   const text = (x) => (isObject(x) ? text(x.value) : Array.isArray(x) ? x.map(text).join(' ') : String(x ?? ''));
   return [text(command), ...list(args).map((a) => quote(text(a)))].filter(Boolean).join(' ');
 }
 
-// Setting one of these can make some other program load your code. The two
-// API hosts below are a different problem: change them and your key goes elsewhere.
+// env vars that let you slip code into other programs.
+// The API urls below are worse: change them and your key goes to someone else
 const RISKY_ENV = /^(?:NODE_OPTIONS|LD_PRELOAD|LD_LIBRARY_PATH|DYLD_INSERT_LIBRARIES|BASH_ENV|ENV|PROMPT_COMMAND|PYTHONSTARTUP|PYTHONPATH|PERL5OPT|RUBYOPT|GIT_SSH_COMMAND|GIT_EXTERNAL_DIFF|JAVA_TOOL_OPTIONS|PATH)$/i;
 const API_HOSTS = {
   ANTHROPIC_BASE_URL: /^https:\/\/api\.anthropic\.com(?:\/|$)/,
@@ -99,8 +97,8 @@ function vscodeSettings(ctx, settings) {
   }
 }
 
-// AI agents. Their hook configs are all nested a bit differently, so instead of
-// handling each shape we walk the tree and pick up anything that looks like a command.
+// AI agents. Every one nests its hooks differently, so just walk the whole
+// thing and grab anything that looks like a command
 
 const COMMAND_KEYS = ['command', 'commandWindows', 'command_windows', 'bash', 'powershell', 'exec'];
 
@@ -167,7 +165,7 @@ function npmPackage(ctx, pkg) {
   }
 }
 
-// Git settings whose value is a program git will run
+// git settings that are really "run this program"
 
 const GIT_EXEC_KEY = /^(?:core\.(?:fsmonitor|hookspath|sshcommand|pager|editor|askpass|gitproxy)|(?:diff|gpg)\.(?:external|program)|diff\..*\.(?:command|textconv)|gpg\..*\.program|filter\..*\.(?:clean|smudge|process)|merge\..*\.driver|credential(?:\..*)?\.helper|pager\..*|sequence\.editor|include\.path|includeif\..*\.path|remote\..*\.(?:uploadpack|receivepack)|alias\..*)$/i;
 
@@ -186,7 +184,7 @@ function gitConfig(ctx, embedded) {
 
 const GIT_HOOK = '(?:applypatch-msg|commit-msg|fsmonitor-watchman|post-applypatch|post-checkout|post-commit|post-merge|post-rewrite|pre-applypatch|pre-auto-gc|pre-commit|pre-merge-commit|pre-push|pre-rebase|prepare-commit-msg|reference-transaction|sendemail-validate)';
 
-// Small helpers, then the list itself
+// helpers, then the actual list
 
 const json = (fn) => (ctx) => {
   const data = parseJsonc(ctx.text);
@@ -295,7 +293,7 @@ export const detectors = [
     run: json((ctx, c) => {
       for (const [event, value] of entries(c.scripts)) {
         if (!COMPOSER_EVENTS.test(event)) continue;
-        // composer lets a script call another one with "@name"
+        // "@foo" means "run the foo script"
         const expand = (v, depth = 0) => [v].flat().flatMap((s) => (typeof s === 'string' && s[0] === '@' && c.scripts[s.slice(1)] && depth < 5 ? expand(c.scripts[s.slice(1)], depth + 1) : [String(s)]));
         ctx.add({ id: 'composer-script', trigger: 'install', title: `Composer "${event}" script`, command: expand(value).join('\n'), needle: `"${event}"`, when: 'composer install or update' });
       }

@@ -13,8 +13,7 @@ const CODE = /\.(?:[cm]?[jt]sx?|sh|bash|zsh|fish|ps1|psm1|bat|cmd|vbs|py|rb|pl|p
 const ROOT_VARS = /\$\(git rev-parse --show-toplevel\)|\$\{?(?:workspaceFolder|workspaceRoot|containerWorkspaceFolder|localWorkspaceFolder|CLAUDE_PROJECT_DIR|GEMINI_PROJECT_DIR|CURSOR_PROJECT_DIR|PWD|INIT_CWD|MSBuildProjectDirectory|MSBuildThisFileDirectory)(?::-[^}]{0,200})?\}?|\$\((?:MSBuildProjectDirectory|MSBuildThisFileDirectory|ProjectDir|SolutionDir)\)|%(?:CD|CLAUDE_PROJECT_DIR)%/g;
 
 const manifests = new WeakMap();
-// Cached, because a big monorepo would otherwise parse the same package.json
-// over and over.
+// cached, otherwise big monorepos parse the same package.json a million times
 function npmScripts(source, dir) {
   if (!manifests.has(source)) manifests.set(source, new Map());
   const cache = manifests.get(source);
@@ -23,15 +22,15 @@ function npmScripts(source, dir) {
     try {
       scripts = parseJsonc(source.read(source.find(path.posix.join(dir, 'package.json'))) ?? '').scripts;
     } catch {
-      // no package.json, or a broken one (the detector complains about that)
+      // missing or broken, the package.json check already complains
     }
     cache.set(dir, scripts !== null && typeof scripts === 'object' ? scripts : {});
   }
   return cache.get(dir);
 }
 
-// Given a command (or the text of a script), guess which files in the repo it
-// ends up running. It's a heuristic, not a real parser.
+// which repo files does this command (or script) end up running?
+// best guess, not a real shell parser
 function references(source, text, dirs, file) {
   const found = new Set();
   const look = (ref) => {
@@ -67,14 +66,14 @@ function references(source, text, dirs, file) {
     const word = raw.replaceAll('\\', '/').replace(/^\.\/\//, './');
     if (!word || word.startsWith('-') || word.includes('://')) continue;
     const hit = look(word);
-    // If a command names a file we follow it whatever the extension says (that
-    // "font" might be javascript). Inside a script we only follow code.
+    // in a command follow any file, that "font" may well be javascript.
+    // inside scripts only follow actual code
     if (hit && (CODE.test(hit) || !path.posix.extname(hit) || (!file && !/\.(?:json|ya?ml|toml|md|lock)$/i.test(hit)))) found.add(hit);
   }
   return found;
 }
 
-// Look for warning signs in the command, then in every file it leads to.
+// check the command, then whatever it pulls in
 function inspect(source, command, base, cwd, include, follow) {
   const signals = command ? findSignals(command) : [];
   const files = new Set();
@@ -129,7 +128,7 @@ function hasWorkspaces(source) {
   }
 }
 
-// The main entry point.
+// main thing
 export function scan(source) {
   const findings = [];
   const workspaces = hasWorkspaces(source);
@@ -196,7 +195,7 @@ export function scan(source) {
   return { label: source.label, filesChecked: source.paths.length, notes: source.notes, findings };
 }
 
-// Used to decide the exit code.
+// for the exit code
 export function reaches(findings, failOn) {
   return failOn !== 'never' && findings.some((f) => LEVELS.indexOf(f.level) <= LEVELS.indexOf(failOn));
 }

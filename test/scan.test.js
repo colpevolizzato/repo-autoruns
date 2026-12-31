@@ -1,5 +1,4 @@
-// The fake files are objects on purpose. Real ones in the repo would go off for
-// anyone who opened it.
+// fake files live in objects: real ones would fire on whoever opens the repo
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fromObject, reaches, scan } from '../src/index.js';

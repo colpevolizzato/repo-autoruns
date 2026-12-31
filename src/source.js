@@ -1,5 +1,5 @@
-// Reading the files, either from a folder or straight from a GitHub tarball
-// (kept in memory, never unpacked to disk). The tests use plain objects.
+// Where the files come from: a folder, or a GitHub tarball kept in memory
+// (nothing gets written to disk). Tests just pass objects.
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
@@ -18,18 +18,17 @@ class Source {
     this.notes = notes;
     this.readFn = readFn;
     this.cache = new Map();
-    // Windows and macOS don't care about case, so ".VSCode/Tasks.json" works
-    // just as well as the normal spelling. Look things up in lower case.
+    // windows and mac ignore case, so .VSCode/Tasks.json works too
     this.byLower = new Map(paths.map((p) => [p.toLowerCase(), p]));
   }
 
-  // returns the path as it's really spelled, or undefined
+  // real spelling of the path, or undefined
   find(p) {
     const norm = path.posix.normalize(p.replaceAll('\\', '/')).replace(/^\.\//, '');
     return norm.startsWith('../') ? undefined : this.byLower.get(norm.toLowerCase());
   }
 
-  // only the first 2 MB, null if unreadable
+  // first 2 MB only. null = couldn't read it
   read(p) {
     if (!this.cache.has(p)) {
       const buf = this.readFn(p);
@@ -70,8 +69,7 @@ export function fromDirectory(dir) {
       let isDir = e.isDirectory();
       let isFile = e.isFile();
       if (e.isSymbolicLink()) {
-        // .vscode itself can be a symlink, so we do follow them, but never
-        // outside the folder being scanned
+        // .vscode can be a symlink so follow it, just never out of the folder
         try {
           childAbs = fs.realpathSync(childAbs);
           if (!inside(childAbs)) continue;
@@ -116,7 +114,7 @@ export function fromDirectory(dir) {
   }, notes);
 }
 
-// Accepts the various ways people paste a GitHub address
+// all the ways people paste a github link
 export function parseGitHub(spec) {
   const m =
     /^github:([\w.-]+)\/([\w.-]+?)(?:#(.+))?$/.exec(spec) ??
@@ -149,8 +147,8 @@ export async function fromGitHub({ owner, repo, ref }, fetchFn = fetch) {
   return new Source(name, [...files.keys()], (p) => files.get(p) ?? null);
 }
 
-// A minimal tar reader, so we don't need a dependency just for this.
-// GitHub puts everything under one top folder, which we drop.
+// tiny tar reader, not worth a dependency.
+// github wraps everything in one top folder, drop it
 export async function readTar(stream) {
   const files = new Map();
   const links = [];
@@ -162,7 +160,7 @@ export async function readTar(stream) {
   const finish = () => {
     const body = Buffer.concat(entry.chunks);
     if (entry.type === 'x') {
-      // pax headers are "<length> <key>=<value>\n" (length includes itself)
+      // pax: "<len> <key>=<value>\n", len counts itself too
       for (let at = 0; at < body.length; ) {
         const space = body.indexOf(0x20, at);
         const len = parseInt(body.toString('latin1', at, space), 10);
@@ -219,7 +217,7 @@ export async function readTar(stream) {
   }
   if (entry || pending.length) throw new SourceError('the archive is cut short');
 
-  // same symlink handling as for folders
+  // symlinks, same as with folders
   for (const [from, target] of links) {
     const to = path.posix.normalize(path.posix.join(path.posix.dirname(from), target));
     if (to.startsWith('../') || path.posix.isAbsolute(target)) continue;

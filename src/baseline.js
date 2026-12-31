@@ -1,5 +1,5 @@
-// The "I've already checked these" list. We never pick it up automatically,
-// otherwise a malicious repo could just ship one and approve itself.
+// "already looked at these" list. Never loaded on its own, or a bad repo
+// could ship one and approve itself
 import fs from 'node:fs';
 
 export function readBaseline(file) {
@@ -18,7 +18,7 @@ export function writeBaseline(file, findings) {
   fs.writeFileSync(file, `${JSON.stringify({ version: 1, accepted }, null, 2)}\n`);
 }
 
-// If a command or a script changes, its fingerprint changes and it comes back.
+// changed command or script = new fingerprint = shows up again
 export function applyBaseline(result, accepted) {
   const findings = result.findings.filter((f) => !accepted.has(f.fingerprint));
   const known = result.findings.length - findings.length;

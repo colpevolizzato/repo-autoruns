@@ -1,5 +1,5 @@
-// Watch out: names and commands come from the scanned repo. Without escaping,
-// a file could repaint your terminal or fake a row in the report.
+// all of this text comes from the scanned repo, so escape it, or a file could
+// mess with your terminal or fake a line in the report
 
 const HEADINGS = {
   open: 'When you open the folder in an editor or AI agent',
@@ -11,7 +11,7 @@ const HEADINGS = {
 const LABELS = { suspicious: 'SUSPICIOUS', runs: 'RUNS', note: 'note' };
 const MAX_COMMAND = 300;
 
-// one line, with invisible characters spelled out
+// one line, invisible chars shown as <U+....>
 export function printable(text) {
   return String(text)
     .replace(/\r?\n/g, ' \u23CE ')

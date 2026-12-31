@@ -1,6 +1,6 @@
 {
   "name": "repo-autoruns",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "See what a repository will run by itself before you open it: editor tasks, AI agent hooks, MCP servers, install scripts, git hooks and more.",
   "type": "module",
   "bin": {
@@ -33,5 +33,5 @@
     "devcontainer",
     "cli"
   ],
-  "license": "SEE LICENSE IN LICENSE"
+  "license": "MIT"
 }
