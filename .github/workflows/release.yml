@@ -1,0 +1,19 @@
+# Pushing a tag such as v0.2.0 builds the Windows program and attaches it to a release.
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo test --release --locked --manifest-path gui/Cargo.toml
+      - run: cargo build --release --locked --manifest-path gui/Cargo.toml
+      - run: gh release create $env:GITHUB_REF_NAME gui/target/release/repo-autoruns.exe --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

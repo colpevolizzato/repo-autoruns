@@ -9,6 +9,24 @@ const HEADINGS = {
   build: 'When you build, or an IDE loads the project',
 };
 const LABELS = { suspicious: 'SUSPICIOUS', runs: 'RUNS', note: 'note' };
+const VERBS = {
+  starts: 'starts',
+  opens: 'opens',
+  contacts: 'contacts',
+  network: 'uses the network',
+  installs: 'installs',
+  reads: 'reads',
+  writes: 'writes',
+  deletes: 'deletes',
+  env: 'reads variables',
+};
+const UNKNOWN = {
+  starts: 'a program chosen while running',
+  network: 'address not written in clear',
+  installs: 'the dependencies',
+  writes: 'files named while running',
+  deletes: 'files named while running',
+};
 const MAX_COMMAND = 300;
 
 // one line, invisible chars shown as <U+....>
@@ -31,7 +49,29 @@ export function summary({ findings }) {
 const signalText = (s, f) => `${s.file && s.file !== f.file ? `${s.file} ` : ''}${s.message}`;
 const uniqueSignals = (f) => [...new Set(f.signals.map((s) => printable(signalText(s, f))))];
 
-const CLOSING = 'This lists what starts by itself. It does not say the rest of the code is safe to run.';
+const CLOSING = 'This lists what starts by itself. It does not say the rest of the code is safe to run. "Does" comes from reading the code, not running it, so it can miss things.';
+
+// [["contacts", "a, b"], ["starts", "node"]]
+function actions(f) {
+  const byType = new Map();
+  for (const e of f.does) {
+    const list = byType.get(e.type) ?? byType.set(e.type, []).get(e.type);
+    list.push(e.target ? printable(e.target) : (UNKNOWN[e.type] ?? ''));
+  }
+  return [...byType].map(([type, targets]) => [VERBS[type], [...new Set(targets)].filter(Boolean).join(', ')]);
+}
+
+// the whole repo in three lines
+function overview(findings) {
+  const pick = (type) => [...new Set(findings.flatMap((f) => f.does.filter((e) => e.type === type && e.target).map((e) => printable(e.target))))];
+  const files = new Set(findings.flatMap((f) => [f.file, ...f.follows]));
+  const short = (list) => `${list.slice(0, 8).join(', ')}${list.length > 8 ? ` and ${list.length - 8} more` : ''}`;
+  return [
+    ['programs started', short(pick('starts'))],
+    ['addresses', short(pick('contacts'))],
+    ['files involved', String(files.size)],
+  ].filter(([, value]) => value);
+}
 
 export function toText(result, { color = false, all = false } = {}) {
   const paint = (code) => (s) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
@@ -40,7 +80,11 @@ export function toText(result, { color = false, all = false } = {}) {
   const out = ['', `${bold(printable(result.label))}  ${dim(`(${result.filesChecked} files)`)}`, ''];
 
   if (!result.findings.length) out.push('Nothing found that runs by itself.', '');
-  else out.push(summary(result), '');
+  else {
+    out.push(summary(result), '');
+    for (const [label, value] of overview(result.findings)) out.push(`  ${label.padEnd(18)}${value}`);
+    out.push('');
+  }
 
   const visible = result.findings.filter((f) => all || f.level !== 'note');
   for (const [trigger, heading] of Object.entries(HEADINGS)) {
@@ -52,6 +96,8 @@ export function toText(result, { color = false, all = false } = {}) {
       if (f.command && f.command !== f.file) out.push(`      runs   ${shorten(printable(f.command))}`);
       out.push(`      when   ${printable(f.when)}`);
       if (f.follows.length) out.push(`      loads  ${f.follows.slice(0, 5).map(printable).join(', ')}${f.follows.length > 5 ? ` and ${f.follows.length - 5} more` : ''}`);
+      actions(f).forEach(([verb, what], i) => out.push(`      ${i ? '      ' : 'does  '} ${verb}${what ? `: ${what}` : ''}`));
+      if (!f.does.length && f.level !== 'note' && (f.command || f.follows.length)) out.push('      does   could not tell from reading it: open the file yourself');
       for (const s of uniqueSignals(f)) out.push(style[f.level === 'suspicious' ? 'suspicious' : 'note'](`      !      ${s}`));
       if (f.truncated) out.push('      !      loads more files than were checked: look at it by hand');
       out.push('');
@@ -73,13 +119,14 @@ const plain = (s) => printable(s).replace(/[\\`*_{}[\]<>()#+!|~@&:]/g, (c) => `&
 
 export function toMarkdown(result) {
   const out = ['## What this repository runs by itself', '', `**${summary(result)}** in ${result.filesChecked} files.`, ''];
+  if (result.findings.length) out.push(...overview(result.findings).map(([label, value]) => `- ${label}: ${plain(value)}`), '');
   for (const [trigger, heading] of Object.entries(HEADINGS)) {
     const group = result.findings.filter((f) => f.trigger === trigger);
     if (!group.length) continue;
-    out.push(`### ${heading}`, '', '| | What | Where | Runs | Why look at it |', '|---|---|---|---|---|');
+    out.push(`### ${heading}`, '', '| | What | Where | Runs | What it does | Why look at it |', '|---|---|---|---|---|---|');
     for (const f of group) {
       const label = f.level === 'suspicious' ? `**${LABELS[f.level]}**` : LABELS[f.level];
-      out.push(`| ${label} | ${plain(f.title)} | ${code(`${f.file}:${f.line}`)} | ${f.command ? code(f.command) : ''} | ${uniqueSignals(f).map(plain).join('<br>')} |`);
+      out.push(`| ${label} | ${plain(f.title)} | ${code(`${f.file}:${f.line}`)} | ${f.command ? code(f.command) : ''} | ${actions(f).map(([verb, what]) => plain(what ? `${verb}: ${what}` : verb)).join('<br>')} | ${uniqueSignals(f).map(plain).join('<br>')} |`);
     }
     out.push('');
   }

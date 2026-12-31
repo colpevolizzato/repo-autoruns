@@ -29,3 +29,9 @@ jobs:
       - uses: ./
         with:
           fail-on: runs
+
+  gui:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo test --locked --manifest-path gui/Cargo.toml

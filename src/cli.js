@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import { parseArgs } from 'node:util';
-import { applyBaseline, fromDirectory, fromGitHub, LEVELS, parseGitHub, reaches, readBaseline, scan, toJson, toMarkdown, toText, writeBaseline } from './index.js';
+import { applyBaseline, LEVELS, parseGitHub, reaches, readBaseline, scanTarget, toJson, toMarkdown, toText, writeBaseline } from './index.js';
 
 const HELP = `
 See what a repository will run by itself before you open it.
@@ -48,11 +48,8 @@ async function main() {
   if (![...LEVELS, 'never'].includes(opt['fail-on'])) throw new Error(`--fail-on must be one of: ${[...LEVELS, 'never'].join(', ')}.`);
 
   const target = positionals[0] ?? '.';
-  const github = parseGitHub(target);
-  if (!github && /^(?:\w+:\/\/|git@|github:)/.test(target)) throw new Error('Only GitHub addresses can be scanned directly. For others, clone the repo and scan the folder.');
-
-  if (github && process.stderr.isTTY) console.error('Downloading (nothing is written to disk)...');
-  let result = scan(github ? await fromGitHub(github) : fromDirectory(target));
+  if (parseGitHub(target) && process.stderr.isTTY) console.error('Reading from GitHub (nothing from it is saved as a file)...');
+  let result = await scanTarget(target);
   if (opt['write-baseline']) {
     writeBaseline(opt['write-baseline'], result.findings);
     console.log(`Accepted ${result.findings.length} finding(s) in ${opt['write-baseline']}.`);

@@ -15,7 +15,7 @@ npx github:colpevolizzato/repo-autoruns https://github.com/someone/some-repo
 npx github:colpevolizzato/repo-autoruns ./some-folder
 ```
 
-A GitHub link gets checked without cloning it.
+A GitHub link gets checked without cloning it, and usually only the handful of files that matter get downloaded, so it takes seconds even on huge repos.
 
 On a booby-trapped folder you get something like this:
 
@@ -26,12 +26,18 @@ take-home-test  (5 files)
 
 1 suspicious, 2 automatic, 0 notes
 
+  programs started  node, husky
+  addresses         https://demo.example.invalid
+  files involved    5
+
 When you open the folder in an editor or AI agent
 
   SUSPICIOUS  VS Code task "eslint-check"  .vscode/tasks.json:5
       runs   node public/fonts/fa-solid-400.woff2
       when   Opening the folder in VS Code or a fork, once you click "Trust"
       loads  public/fonts/fa-solid-400.woff2
+      does   starts: node
+             contacts: https://demo.example.invalid
       !      is set not to show its terminal
       !      runs a file whose type is not code (a font, an image, a text file...)
       !      public/fonts/fa-solid-400.woff2 uses the network
@@ -40,12 +46,14 @@ When you open the folder in an editor or AI agent
       runs   node .claude/setup.mjs
       when   Starting Claude Code in the folder
       loads  .claude/setup.mjs
+      does   starts: node
 
 When you install dependencies
 
   RUNS  npm "prepare" script  package.json:5
       runs   husky
       when   npm install (also pnpm, yarn and bun)
+      does   starts: husky
 ```
 
 Yes, that's a "lint" task running a font file. Nope.
@@ -57,6 +65,14 @@ Yes, that's a "lint" task running a font file. Nope.
 - `note`: needs an extra step from you, or only happens in a container or a subfolder. Shown with `--all`.
 
 Other options: `--json`, `--markdown`, `--fail-on <suspicious|runs|note|never>`, `--baseline <file>` and `--write-baseline <file>`. `--help` explains them.
+
+## Desktop app
+
+If you'd rather not type commands, grab `repo-autoruns.exe` from the [latest release](https://github.com/colpevolizzato/repo-autoruns/releases/latest). It's one file, put it wherever you like. It needs Node installed, and Windows may warn you because it isn't signed.
+
+Paste a link or drop a folder on it. The list is on the left, and for each entry you see which file declares it, which files it runs and what they seem to do. "Open" shows a file in Notepad, never in whatever would run it.
+
+I've only tried it on Windows.
 
 ## GitHub Action
 
@@ -71,7 +87,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: colpevolizzato/repo-autoruns@v0.1.1
+      - uses: colpevolizzato/repo-autoruns@v0.2.0
         with:
           fail-on: runs
           baseline: .github/autoruns-baseline.json
@@ -83,11 +99,11 @@ Make the baseline once with `--write-baseline .github/autoruns-baseline.json` an
 
 VS Code tasks and settings, dev containers, JetBrains, Vim/Emacs files. Hooks and MCP servers for Claude Code, Codex, Copilot, Cursor and Gemini CLI, plus hidden text in `CLAUDE.md` / `AGENTS.md`. direnv and mise. npm/pnpm/yarn/bun, Composer, Python and Ruby install stuff. Git hooks and config. Cargo, Gradle, Maven and MSBuild.
 
-It also follows commands into the scripts they call.
+It also follows commands into the scripts they call, up to 25 files each, and tells you when there were more.
 
 ## What it doesn't do
 
-It won't tell you a repo is safe. Malware sitting inside the app, waiting for *you* to type `npm start`, goes right past it, and so does anything in the dependencies. The warning signs are just patterns, which is why it lists everything and not only the scary bits.
+It won't tell you a repo is safe. Malware sitting inside the app, waiting for *you* to type `npm start`, goes right past it, and so does anything in the dependencies. The warning signs and the "does" lines come from reading the code, so they can miss things. That's why it lists everything and not only the scary bits.
 
 I couldn't double check the Cursor hooks format or where Gemini CLI keeps its settings. If I got them wrong, tell me.
 
@@ -96,9 +112,9 @@ And if you really don't trust something, use a VM.
 ## From code
 
 ```js
-import { fromDirectory, scan } from 'repo-autoruns';
+import { scanTarget } from 'repo-autoruns';
 
-const { findings } = scan(fromDirectory('./some-folder'));
+const { findings } = await scanTarget('./some-folder'); // or a GitHub link
 ```
 
 ## License

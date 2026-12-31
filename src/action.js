@@ -1,7 +1,7 @@
 // the GitHub Action bit
 import fs from 'node:fs';
 import { applyBaseline, fromDirectory, LEVELS, reaches, readBaseline, scan, summary, toMarkdown, toText } from './index.js';
-import { printable } from './report.js';
+import { printable } from './output/report.js';
 
 const input = (name) => (process.env[`INPUT_${name.toUpperCase()}`] ?? '').trim();
 const escapeData = (s) => s.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');

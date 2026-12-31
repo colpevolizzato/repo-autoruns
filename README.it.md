@@ -15,7 +15,15 @@ npx github:colpevolizzato/repo-autoruns https://github.com/qualcuno/un-repo
 npx github:colpevolizzato/repo-autoruns ./una-cartella
 ```
 
-Con un link GitHub non devi nemmeno clonare.
+Con un link GitHub non devi nemmeno clonare, e di solito scarica solo i pochi file che servono: bastano pochi secondi anche su repo enormi.
+
+## Programma desktop
+
+Se non vuoi scrivere comandi, scarica `repo-autoruns.exe` dall'[ultima release](https://github.com/colpevolizzato/repo-autoruns/releases/latest). È un file solo, mettilo dove vuoi. Serve Node installato, e Windows potrebbe avvisarti perché non è firmato.
+
+Incolla un link o trascinaci sopra una cartella. A sinistra c'è l'elenco, e per ogni voce vedi quale file la dichiara, quali file esegue e cosa sembrano fare. "Apri" mostra il file nel Blocco note, mai con il programma che lo eseguirebbe.
+
+L'ho provato solo su Windows.
 
 ## Cosa vogliono dire le scritte
 

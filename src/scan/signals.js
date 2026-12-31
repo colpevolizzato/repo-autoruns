@@ -30,7 +30,7 @@ const PATTERNS = [
     /\bfetch\s*\(\s*[^)\s]|\bhttps?\.(?:get|request)\s*\(|\baxios\b|\brequests\.(?:get|post)\s*\(|\burllib\.request\b|\burlopen\s*\(|\bDownloadString\b|\bnet\.connect\s*\(|\/dev\/tcp\//,
   ]],
   ['throwaway-host', 'weak', 'talks to a paste, tunnel, link-shortener or webhook service', [
-    /\b(?:pastebin\.com|paste\.ee|rentry\.co|hastebin\.\w{2,10}|jsonkeeper\.com|npoint\.io|mocki\.io|[\w-]{1,63}\.vercel\.app|[\w-]{1,63}\.ngrok(?:-free)?\.(?:io|app|dev)|[\w-]{1,63}\.trycloudflare\.com|[\w-]{1,63}\.workers\.dev|bit\.ly|tinyurl\.com|webhook\.site|transfer\.sh|discord(?:app)?\.com\/api\/webhooks|api\.telegram\.org)\b/i,
+    /(?:(?<=[\w-])\.(?:vercel\.app|ngrok(?:-free)?\.(?:io|app|dev)|trycloudflare\.com|workers\.dev)|\b(?:pastebin\.com|paste\.ee|rentry\.co|hastebin\.\w{2,10}|jsonkeeper\.com|npoint\.io|mocki\.io|bit\.ly|tinyurl\.com|webhook\.site|transfer\.sh|discord(?:app)?\.com\/api\/webhooks|api\.telegram\.org))\b/i,
   ]],
   ['dynamic-code', 'weak', 'builds code at run time', [/(?<![.\w])eval\s*\(|\bnew\s+Function\s*\(/]],
   ['secrets', 'weak', 'touches places where keys, tokens or wallets are kept', [
@@ -67,7 +67,7 @@ const HASH_COMMENTS = new Set(['.sh', '.bash', '.zsh', '.py', '.rb', '.pl', '.ps
 const SLASH_COMMENTS = new Set(['.js', '.mjs', '.cjs', '.ts', '.mts', '.cts', '.jsx', '.tsx', '.rs', '.go', '.php', '.gradle', '.kts', '.java']);
 
 // "# curl ... | sh" in a comment is just docs. Only strip in languages we know
-function withoutComments(text, file) {
+export function withoutComments(text, file) {
   const ext = path.posix.extname(file).toLowerCase();
   if (HASH_COMMENTS.has(ext)) return text.replace(/^[ \t]*#.*$/gm, '');
   if (SLASH_COMMENTS.has(ext)) return text.replace(/^[ \t]*(?:\/\/.*|\*(?!.*\*\/).*)$/gm, '');
@@ -89,7 +89,8 @@ export function findSignals(text, file) {
   }
   if (/\S[ \t]{150,}\S/.test(text)) add('padding', 'strong', 'pushes code off the screen with a long run of spaces');
   if ((code.match(/\b_0x[0-9a-f]{4,}\b/g) ?? []).length >= 10) add('obfuscated', 'strong', 'is obfuscated');
-  if (/[A-Za-z0-9+/]{800,}/.test(code)) add('blob', 'weak', 'carries a large encoded block');
+  // the lookbehind makes it try once per run instead of at every character
+  if (/(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{800}/.test(code)) add('blob', 'weak', 'carries a large encoded block');
   const hidden = hiddenText(text);
   if (hidden) add(hidden.id, hidden.strength, hidden.message);
   return found;

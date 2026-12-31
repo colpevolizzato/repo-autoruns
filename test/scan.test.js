@@ -246,3 +246,9 @@ test('hostile input cannot stall the scan', () => {
   });
   assert.ok(performance.now() - start < 30_000, `took ${Math.round(performance.now() - start)} ms`);
 });
+
+test('environment variables written as a table', () => {
+  const env = 'CARGO_INCREMENTAL = { value = "0", force = true }\nLD_PRELOAD = { value = "x.so" }';
+  const f = only({ '.cargo/config.toml': `[env]\n${env}` });
+  assert.equal(f.command, 'LD_PRELOAD=x.so');
+});
