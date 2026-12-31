@@ -1,5 +1,5 @@
-// "already looked at these" list. Never loaded on its own, or a bad repo
-// could ship one and approve itself
+// Things you already checked. Never loaded automatically, or a bad repo could
+// ship its own and approve itself.
 import fs from 'node:fs';
 
 export function readBaseline(file) {
@@ -18,7 +18,7 @@ export function writeBaseline(file, findings) {
   fs.writeFileSync(file, `${JSON.stringify({ version: 1, accepted }, null, 2)}\n`);
 }
 
-// changed command or script = new fingerprint = shows up again
+// if the command or script changes, it shows up again
 export function applyBaseline(result, accepted) {
   const findings = result.findings.filter((f) => !accepted.has(f.fingerprint));
   const known = result.findings.length - findings.length;

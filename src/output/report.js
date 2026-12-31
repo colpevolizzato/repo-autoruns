@@ -1,5 +1,5 @@
-// all of this text comes from the scanned repo, so escape it, or a file could
-// mess with your terminal or fake a line in the report
+// Everything here comes from the scanned repo. Escape it, or a file could mess
+// with your terminal or fake a line in the report.
 
 const HEADINGS = {
   open: 'When you open the folder in an editor or AI agent',
@@ -29,7 +29,7 @@ const UNKNOWN = {
 };
 const MAX_COMMAND = 300;
 
-// one line, invisible chars shown as <U+....>
+// one line, invisible chars become <U+....>
 export function printable(text) {
   return String(text)
     .replace(/\r?\n/g, ' \u23CE ')
@@ -51,7 +51,6 @@ const uniqueSignals = (f) => [...new Set(f.signals.map((s) => printable(signalTe
 
 const CLOSING = 'This lists what starts by itself. It does not say the rest of the code is safe to run. "Does" comes from reading the code, not running it, so it can miss things.';
 
-// [["contacts", "a, b"], ["starts", "node"]]
 function actions(f) {
   const byType = new Map();
   for (const e of f.does) {
@@ -61,7 +60,6 @@ function actions(f) {
   return [...byType].map(([type, targets]) => [VERBS[type], [...new Set(targets)].filter(Boolean).join(', ')]);
 }
 
-// the whole repo in three lines
 function overview(findings) {
   const pick = (type) => [...new Set(findings.flatMap((f) => f.does.filter((e) => e.type === type && e.target).map((e) => printable(e.target))))];
   const files = new Set(findings.flatMap((f) => [f.file, ...f.follows]));

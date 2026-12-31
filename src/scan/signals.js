@@ -1,7 +1,7 @@
 // What makes a command look shady.
 //
-// Careful with these regexes! A test file made a scan hang once, so every
-// repetition has a limit now. Keep it that way.
+// Careful with these regexes! A test file once made the scan hang, so every
+// repetition has a limit. Keep it that way.
 import path from 'node:path';
 
 const DOWNLOADER = String.raw`(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b`;
@@ -43,8 +43,8 @@ const PATTERNS = [
   ]],
 ];
 
-// the England/Scotland/Wales flag emoji use these same invisible chars,
-// drop them first or we flag every README with a flag in it
+// the England/Scotland/Wales flag emoji use these invisible chars too,
+// remove them or any README with a flag gets flagged
 const tagged = (s) => String.fromCodePoint(...[...s].map((c) => 0xe0000 + c.charCodeAt(0)), 0xe007f);
 const FLAGS = new RegExp(`\u{1F3F4}(?:${['gbeng', 'gbsct', 'gbwls'].map(tagged).join('|')})`, 'gu');
 
@@ -66,7 +66,7 @@ export function hiddenText(original) {
 const HASH_COMMENTS = new Set(['.sh', '.bash', '.zsh', '.py', '.rb', '.pl', '.ps1', '.yml', '.yaml', '.toml', '']);
 const SLASH_COMMENTS = new Set(['.js', '.mjs', '.cjs', '.ts', '.mts', '.cts', '.jsx', '.tsx', '.rs', '.go', '.php', '.gradle', '.kts', '.java']);
 
-// "# curl ... | sh" in a comment is just docs. Only strip in languages we know
+// "# curl ... | sh" in a comment is just docs. only strip languages we know
 export function withoutComments(text, file) {
   const ext = path.posix.extname(file).toLowerCase();
   if (HASH_COMMENTS.has(ext)) return text.replace(/^[ \t]*#.*$/gm, '');
@@ -74,34 +74,34 @@ export function withoutComments(text, file) {
   return text;
 }
 
-// squash whitespace runs, or \s+ gets really slow
+// collapse whitespace, \s+ gets really slow otherwise
 export const squeeze = (text) => text.replace(/\s{2,}/g, (s) => (s.includes('\n') ? '\n' : ' '));
 
-// no file name = it's a command line
+// no file name means command line
 export function findSignals(text, file) {
   const found = [];
   const add = (id, strength, message) => found.push({ id, strength, message, ...(file && { file }) });
   const code = squeeze(file ? withoutComments(text, file) : text);
   for (const [id, strength, message, regexes] of PATTERNS) {
-    // in JS this is nearly always just text in some error message
+    // in JS it's almost always text in an error message
     if (id === 'runs-data-file' && file && !HASH_COMMENTS.has(path.posix.extname(file).toLowerCase())) continue;
     if (regexes.some((re) => re.test(code))) add(id, strength, message);
   }
   if (/\S[ \t]{150,}\S/.test(text)) add('padding', 'strong', 'pushes code off the screen with a long run of spaces');
   if ((code.match(/\b_0x[0-9a-f]{4,}\b/g) ?? []).length >= 10) add('obfuscated', 'strong', 'is obfuscated');
-  // the lookbehind makes it try once per run instead of at every character
+  // lookbehind: try once per run, not at every character
   if (/(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{800}/.test(code)) add('blob', 'weak', 'carries a large encoded block');
   const hidden = hiddenText(text);
   if (hidden) add(hidden.id, hidden.strength, hidden.message);
   return found;
 }
 
-// "hidden" and "dynamic-code" are all over normal build scripts,
+// normal build scripts are full of "hidden" and "dynamic-code",
 // they only count together with one of these
 const CHANNELS = new Set(['network', 'throwaway-host', 'secrets', 'blob', 'binary']);
 
-// One strong sign is enough. Weak ones must be in the same file: adding them
-// up across files flagged VS Code's own repo
+// One strong sign is enough. Weak ones have to be in the same file: adding
+// them up across files flagged VS Code's own repo.
 export function isSuspicious(signals) {
   if (signals.some((s) => s.strength === 'strong')) return true;
   const places = new Set(signals.map((s) => s.file));

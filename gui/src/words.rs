@@ -1,4 +1,4 @@
-// All the text, Italian or English depending on the language of Windows.
+// Italian if Windows is in Italian, English otherwise.
 use std::sync::OnceLock;
 
 use crate::report::{clean, Finding, Level, Report};
@@ -11,7 +11,7 @@ fn system_is_italian() -> bool {
     extern "system" {
         fn GetUserDefaultUILanguage() -> u16;
     }
-    // the low 10 bits are the language, 0x10 is Italian
+    // low 10 bits = language, 0x10 = Italian
     (unsafe { GetUserDefaultUILanguage() } & 0x3ff) == 0x10
 }
 
@@ -51,7 +51,7 @@ pub fn trigger_name(trigger: &str) -> &'static str {
     }
 }
 
-// the scanner's title is English; in Italian use our name plus whatever it quotes
+// titles come in English; in Italian we use our own and keep the quoted part
 pub fn heading(f: &Finding) -> String {
     let title = clean(&f.title);
     if !italian() {

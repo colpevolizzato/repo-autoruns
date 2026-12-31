@@ -1,5 +1,4 @@
-// Desktop window for repo-autoruns. All the scanning lives in the JavaScript
-// side, which is packed into this program: we run it with node and draw the result.
+// Just the window. The scanning is all JavaScript, packed in here and run with node.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;

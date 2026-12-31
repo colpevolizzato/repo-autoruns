@@ -1,4 +1,3 @@
-// Package managers: npm and friends, Composer, Python, Ruby
 import { entries, isObject, json, toml, wholeFile } from './helpers.js';
 
 const NPM_LIFECYCLE = ['preinstall', 'install', 'postinstall', 'prepublish', 'preprepare', 'prepare', 'postprepare', 'dependencies'];
@@ -80,7 +79,7 @@ const COMPOSER_STEPS = 'install-cmd|update-cmd|autoload-dump|package-install|pac
 const COMPOSER_EVENTS = new RegExp(`^(?:(?:pre|post)-(?:${COMPOSER_STEPS})|pre-operations-exec|init)$`);
 
 function composer(ctx, manifest) {
-  // "@foo" means "run the foo script"
+  // "@foo" means run the foo script
   const expand = (value, depth = 0) =>
     [value].flat().flatMap((step) => {
       const other = typeof step === 'string' && step[0] === '@' && manifest.scripts[step.slice(1)];

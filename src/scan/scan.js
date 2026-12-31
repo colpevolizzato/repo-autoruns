@@ -1,5 +1,3 @@
-// Goes through the files, asks the detectors what would run, and turns the
-// answers into findings.
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { parseJsonc } from '../input/parse.js';
@@ -10,7 +8,6 @@ import { findSignals, isSuspicious } from './signals.js';
 export const LEVELS = ['suspicious', 'runs', 'note'];
 export const TRIGGERS = ['open', 'shell', 'install', 'git', 'build'];
 
-/** Scan a source and return { label, filesChecked, notes, findings }. */
 export function scan(source) {
   const follower = new Follower(source);
   const workspaces = hasWorkspaces(source);
@@ -47,26 +44,26 @@ export function scan(source) {
   return { label: source.label, filesChecked: source.paths.length, notes: source.notes, findings };
 }
 
-/** Is any finding at or above this level? "never" matches nothing. */
+// "never" matches nothing
 export function reaches(findings, failOn) {
   return failOn !== 'never' && findings.some((f) => LEVELS.indexOf(f.level) <= LEVELS.indexOf(failOn));
 }
 
-// What a detector may pass to add():
-//   id, trigger, title, when   what it is and when it runs
-//   command, cwd               the command line, and where it starts from
+// what detectors can pass to add():
+//   id, trigger, title, when   what it is, when it runs
+//   command, cwd
 //   needle or line             where to point in the file
-//   level                      'note' for things that need one more step
-//   follow: false              the command is a setting, don't look for scripts in it
-//   include                    files to check besides the command
-//   signals                    warnings the detector already knows about
-//   root: true                 counts even inside a subfolder
+//   level                      'note' if it needs one more step
+//   follow: false              just a setting, no scripts to look for
+//   include                    extra files to check
+//   signals                    warnings already known
+//   root: true                 counts even in a subfolder
 function toFinding(found, { file, base, text, follower, workspaces }) {
   const { id, trigger, title, command = '', when, cwd, follow = true, include = [] } = found;
   const seen = follower.inspect({ command, base, cwd, include, follow });
   const signals = [...(found.signals ?? []), ...seen.signals];
 
-  // workspace packages are installed along with the root
+  // workspace packages get installed with the root
   const nested = base !== '' && !found.root && !(id === 'npm-script' && workspaces);
   let level = found.level ?? 'runs';
   if (isSuspicious(signals)) level = 'suspicious';
@@ -86,12 +83,12 @@ function toFinding(found, { file, base, text, follower, workspaces }) {
     follows: seen.files.filter((f) => f !== file),
     does: seen.does,
     ...(seen.truncated && { truncated: true }),
-    // changes when the command changes, or any script it loads
+    // changes if the command or any loaded script does
     fingerprint: fingerprint(JSON.stringify([id, file, title, command]), ...contents),
   };
 }
 
-// broken configs are never skipped: the tool that reads them may be less picky
+// don't skip broken configs, the real tool may be less picky
 function unreadable(file, text, reason) {
   const signals = text ? findSignals(text) : [];
   return {
@@ -120,7 +117,7 @@ function fingerprint(...parts) {
 
 function lineOf(text, needle) {
   if (!needle) return 1;
-  // TOML keys have no quotes around them
+  // TOML keys have no quotes
   for (const wanted of [needle, needle.replace(/^"(.*)"$/, '$1')]) {
     const at = text.indexOf(wanted);
     if (at !== -1) return text.slice(0, at).split('\n').length;

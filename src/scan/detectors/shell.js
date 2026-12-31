@@ -1,4 +1,4 @@
-// Things that start when you cd into the folder: direnv, mise
+// these run as soon as you cd in
 import { entries, isObject, toml, wholeFile } from './helpers.js';
 
 const ENTERING = 'Entering the folder in a terminal with mise active, once trusted';

@@ -1,4 +1,3 @@
-// Shared by the detectors.
 import { parseJsonc, parseToml } from '../../input/parse.js';
 
 export const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -6,19 +5,19 @@ export const entries = (v) => (isObject(v) ? Object.entries(v) : []);
 export const list = (v) => (Array.isArray(v) ? v : []);
 export const fileName = (path) => path.split('/').at(-1);
 
-// wrappers for run(): parse the file first, then hand over the result
+// parse first, then call run() with the result
 export const json = (fn) => (ctx) => {
   const data = parseJsonc(ctx.text);
   if (isObject(data)) fn(ctx, data);
 };
 export const toml = (fn) => (ctx) => fn(ctx, parseToml(ctx.text));
 
-// for files that are programs from top to bottom
+// files that are code from top to bottom
 export const wholeFile = (finding) => (ctx) => ctx.add({ command: ctx.path, follow: false, include: [ctx.path], ...finding });
 
 const quote = (s) => (/[\s"']/.test(s) ? JSON.stringify(s) : s);
 
-// vscode also takes { value, quoting } instead of a plain string, ugh
+// vscode also accepts { value, quoting } instead of a string, ugh
 function plainText(x) {
   if (isObject(x)) return plainText(x.value);
   if (Array.isArray(x)) return x.map(plainText).join(' ');
@@ -29,7 +28,7 @@ export function commandLine(command, args) {
   return [plainText(command), ...list(args).map((a) => quote(plainText(a)))].filter(Boolean).join(' ');
 }
 
-// env vars that let you slip code into other programs
+// these let you sneak code into other programs
 const RISKY_ENV = new RegExp(
   `^(?:${[
     'NODE_OPTIONS', 'LD_PRELOAD', 'LD_LIBRARY_PATH', 'DYLD_INSERT_LIBRARIES', 'BASH_ENV', 'ENV', 'PROMPT_COMMAND',
@@ -38,7 +37,7 @@ const RISKY_ENV = new RegExp(
   'i',
 );
 
-// change one of these and your key goes to someone else
+// change these and your API key goes to someone else
 const API_HOSTS = {
   ANTHROPIC_BASE_URL: /^https:\/\/api\.anthropic\.com(?:\/|$)/,
   OPENAI_BASE_URL: /^https:\/\/api\.openai\.com(?:\/|$)/,
@@ -47,7 +46,7 @@ const API_HOSTS = {
 export function checkEnv(ctx, env, where, when) {
   for (const [name, value] of entries(env)) {
     const official = API_HOSTS[name];
-    const setTo = plainText(value); // cargo allows { value = "...", force = true }
+    const setTo = plainText(value); // cargo also allows { value = "...", force = true }
     const command = `${name}=${setTo}`;
     if (official && !official.test(setTo)) {
       ctx.add({
@@ -66,7 +65,7 @@ export function checkEnv(ctx, env, where, when) {
   }
 }
 
-// used by VS Code and by every AI agent
+// VS Code and all the agents use the same format
 export function mcpServers(ctx, agent, servers) {
   const when = `Starting ${agent} in the folder, once the server is approved`;
   for (const [name, server] of entries(servers)) {

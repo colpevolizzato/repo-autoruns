@@ -1,4 +1,3 @@
-// fake files live in objects: real ones would fire on whoever opens the repo
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fromObject, reaches, scan } from '../src/index.js';

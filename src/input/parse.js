@@ -1,6 +1,4 @@
-// just enough parsing for the configs we care about
-
-// editors accept comments, trailing commas and a BOM, so we do too
+// editors allow comments, trailing commas and a BOM, so we have to as well
 export function parseJsonc(text) {
   let out = '';
   let i = text.charCodeAt(0) === 0xfeff ? 1 : 0;
@@ -18,7 +16,7 @@ export function parseJsonc(text) {
       i = end === -1 ? text.length : end + 2;
       out += ' ';
     } else if (c === ',') {
-      // trailing comma? drop it
+      // trailing comma
       const rest = /^(?:\s|\/\/[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)*/.exec(text.slice(i + 1, i + 5000))[0];
       const next = text[i + 1 + rest.length];
       if (next !== '}' && next !== ']') out += c;
@@ -31,8 +29,8 @@ export function parseJsonc(text) {
   return JSON.parse(out);
 }
 
-// not a full TOML parser. numbers and dates stay strings,
-// we only care about commands anyway
+// not a real TOML parser: numbers and dates stay strings, we're only
+// after commands
 export function parseToml(text) {
   const root = Object.create(null);
   let table = root;

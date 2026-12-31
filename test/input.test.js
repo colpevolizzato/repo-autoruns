@@ -49,7 +49,7 @@ test('folders: links are followed only inside the folder', (t) => {
   const outside = folder('outside', { 'tasks.json': '{}' });
   const dir = folder('links', { 'conf/tasks.json': '{}' });
   try {
-    // Junctions need no special rights on Windows.
+    // junctions don't need admin on Windows
     fs.symlinkSync(path.join(dir, 'conf'), path.join(dir, '.vscode'), 'junction');
     fs.symlinkSync(outside, path.join(dir, 'out'), 'junction');
     fs.symlinkSync(dir, path.join(dir, 'loop'), 'junction');
@@ -118,7 +118,7 @@ const FILES = {
   'a.js': 'require("./lib/b")',
   'lib/b.js': 'eval(atob("x"))',
   'unused.js': '1',
-  // runs an npm script from a folder that has no package.json
+  // npm script from a folder with no package.json
   'sub/.vscode/tasks.json': '{"tasks":[{"label":"x","command":"npm run x","runOptions":{"runOn":"folderOpen"}}]}',
 };
 

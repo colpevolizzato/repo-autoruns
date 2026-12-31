@@ -1,10 +1,9 @@
-// Opening files from the scanned folder, and saving the report.
 use std::path::{Path, PathBuf};
 
 use crate::report::Report;
 use crate::words::{self, t};
 
-// Notepad on purpose: opening with the default program could run the file.
+// always Notepad: the default program for a .bat or .js would run it!
 pub fn open_in_notepad(root: Option<&Path>, file: &str) {
     let Some(root) = root else { return };
     let (Ok(root), Ok(full)) = (root.canonicalize(), root.join(file).canonicalize()) else {
@@ -13,7 +12,7 @@ pub fn open_in_notepad(root: Option<&Path>, file: &str) {
     if !full.starts_with(&root) || !full.is_file() {
         return;
     }
-    // notepad does not understand the \\?\ prefix canonicalize adds
+    // notepad chokes on the \\?\ that canonicalize adds
     let plain = full.display().to_string();
     let plain = plain.strip_prefix(r"\\?\").map(str::to_string).unwrap_or(plain);
     let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());

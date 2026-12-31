@@ -1,4 +1,3 @@
-// What the scanner found, read from its JSON.
 use std::path::PathBuf;
 
 use serde_json::Value;
@@ -18,7 +17,7 @@ pub struct Finding {
     pub level: Level,
     pub trigger: String,
     pub title: String,
-    pub file: String, // kept as it is, needed to open the file
+    pub file: String, // raw, for opening it
     pub line: u64,
     pub command: String,
     pub when: String,
@@ -36,7 +35,7 @@ pub struct Report {
 }
 
 impl Finding {
-    // [("contacts", ["a", "b"]), ("starts", ["node"])], in the scanner's order
+    // e.g. [("contacts", ["a", "b"]), ("starts", ["node"])]
     pub fn grouped(&self) -> Vec<(&str, Vec<String>)> {
         let mut groups: Vec<(&str, Vec<String>)> = Vec::new();
         for (kind, target) in &self.does {
@@ -83,8 +82,8 @@ fn unique(items: impl Iterator<Item = String>) -> Vec<String> {
     items.filter(|item| seen.insert(item.clone())).collect()
 }
 
-// Everything comes from the scanned repo: spell out invisible characters, so a
-// right-to-left trick can't disguise a file name.
+// All of this comes from a repo we don't trust. Show invisible characters,
+// or a right-to-left one can disguise a file name.
 pub fn clean(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {

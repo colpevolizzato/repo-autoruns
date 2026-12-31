@@ -1,4 +1,3 @@
-// Git hooks, git settings, submodules
 import { parseGitConfig } from '../../input/parse.js';
 import { fileName, wholeFile } from './helpers.js';
 
@@ -8,7 +7,7 @@ const HOOKS = [
   'prepare-commit-msg', 'reference-transaction', 'sendemail-validate',
 ].join('|');
 
-// git settings that are really "run this program"
+// settings that are really "run this program"
 const RUNS_A_PROGRAM = new RegExp(
   `^(?:${[
     'core\\.(?:fsmonitor|hookspath|sshcommand|pager|editor|askpass|gitproxy)',
@@ -46,7 +45,7 @@ function settings(ctx, embedded) {
   }
 }
 
-// a folder with HEAD and config is a git repo, whatever it's called
+// HEAD + config = a git repo, whatever the folder is called
 function hiddenRepo(ctx) {
   if (ctx.base && ctx.exists('HEAD') && /^[ \t]{0,20}\[core\]/im.test(ctx.text)) settings(ctx, true);
 }

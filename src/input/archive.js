@@ -1,4 +1,3 @@
-// Reading a .tar without unpacking it.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -6,8 +5,8 @@ import { readAt, SourceError } from './source.js';
 
 const IN_MEMORY = 1024 * 1024 * 1024;
 
-// Archive contents: in memory up to a point, then appended to one scratch file
-// that is removed when we exit. They are never unpacked as real files.
+// Kept in memory until it gets big, then goes to one temp file (removed on
+// exit). Nothing from the archive is ever written out as a real file.
 class Store extends Map {
   constructor() {
     super();
@@ -41,19 +40,19 @@ class Store extends Map {
   }
 }
 
-// tiny tar reader, not worth a dependency.
+// small tar reader, not worth a dependency.
 // github wraps everything in one top folder, drop it
 export async function readTar(stream) {
   const files = new Store();
   const links = [];
   let pending = Buffer.alloc(0);
-  let entry = null; // { name, size, padded, seen, chunks, type, link }
+  let entry = null;
   let override = {};
 
   const finish = () => {
     const body = Buffer.concat(entry.chunks);
     if (entry.type === 'x') {
-      // pax: "<len> <key>=<value>\n", len counts itself too
+      // pax: "<len> <key>=<value>\n", and len counts itself too
       for (let at = 0; at < body.length; ) {
         const space = body.indexOf(0x20, at);
         const len = parseInt(body.toString('latin1', at, space), 10);
@@ -82,7 +81,7 @@ export async function readTar(stream) {
         if (pending.length < 512) break;
         const h = pending.subarray(0, 512);
         pending = pending.subarray(512);
-        if (h[0] === 0) continue; // end-of-archive padding
+        if (h[0] === 0) continue; // end of archive padding
         const str = (from, len) => h.toString('utf8', from, from + len).replace(/\0.*$/s, '');
         const size = parseInt(str(124, 12).trim() || '0', 8);
         if (!Number.isFinite(size)) throw new SourceError('damaged tar header');

@@ -1,6 +1,5 @@
-// Two ways to read a GitHub repo. browseGitHub asks for the list of files and
-// then fetches only the ones somebody opens: quick, but the API has limits.
-// fromGitHub downloads the whole archive and always works.
+// browseGitHub lists the files and fetches only the ones we open. Fast, but
+// the API is rate limited. fromGitHub downloads everything and always works.
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
@@ -39,7 +38,7 @@ export async function fromGitHub({ owner, repo, ref }, fetchFn = fetch) {
     files = await readTar(Readable.fromWeb(res.body).compose(createGunzip()));
   } catch (e) {
     if (e instanceof SourceError) throw e;
-    // "terminated" is what fetch says when the connection drops halfway.
+    // fetch says "terminated" when the connection drops halfway
     if (e.message === 'terminated') throw new SourceError(`The download of ${name} was interrupted. Try again, or clone the repo and scan the folder.`);
     throw new SourceError(`Could not read the archive of ${name}: ${e.message}`);
   }
@@ -49,15 +48,15 @@ export async function fromGitHub({ owner, repo, ref }, fetchFn = fetch) {
 class LazySource extends Source {
   constructor(name, blobs, aliases, fetchFile) {
     super(name, [...blobs, ...aliases.keys()], () => null);
-    this.aliases = aliases; // symlink path -> real path
+    this.aliases = aliases; // symlink -> real path
     this.fetchFile = fetchFile;
     this.wanted = new Set();
     this.loaded = new Map();
   }
 
-  // unknown files read as empty for now, and get fetched before the next pass
+  // not fetched yet: reads as empty, and we get it before the next pass
   read(p) {
-    if (p === undefined) return null; // looked for a file the repo doesn't have
+    if (p === undefined) return null; // not in the repo
     const real = this.aliases.get(p) ?? p;
     if (this.loaded.has(real)) return this.loaded.get(real);
     this.wanted.add(real);
@@ -102,7 +101,7 @@ export async function browseGitHub({ owner, repo, ref }, fetchFn = fetch) {
   }
   if (links.length > 100) throw new SourceError('too many links');
 
-  // a symlinked ".vscode" must look like a real folder
+  // a symlinked .vscode has to look like a real folder
   const aliases = new Map();
   for (const from of links) {
     const target = (await fetchFile(from)).trim();

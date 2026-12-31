@@ -1,11 +1,10 @@
-// VS Code, dev containers, JetBrains, Vim, Emacs
 import { checkEnv, commandLine, entries, isObject, json, list, mcpFile, mcpServers, wholeFile } from './helpers.js';
 
 const TRUST = 'Opening the folder in VS Code or a fork, once you click "Trust"';
 
 // ---- VS Code
 
-// a task can have a different command for each system: report them all
+// tasks can have a different command per OS, report all of them
 function taskCommands(task) {
   if (task.type === 'npm' && task.script) return [`npm run ${task.script}`];
   return [task, task.windows, task.osx, task.linux]
@@ -113,7 +112,7 @@ function workspace(ctx, config) {
 
 const INSIDE_CONTAINER = ['onCreateCommand', 'updateContentCommand', 'postCreateCommand', 'postStartCommand', 'postAttachCommand'];
 
-// a string, a list of arguments, or an object with several of those
+// string, array of args, or an object with several of those
 function lifecycleCommand(value) {
   if (isObject(value)) return Object.values(value).map(lifecycleCommand).join('\n');
   return Array.isArray(value) ? commandLine(value[0], value.slice(1)) : String(value);

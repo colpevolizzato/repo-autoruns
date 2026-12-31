@@ -1,7 +1,7 @@
-// What a command or a script seems to do, just from reading it. Nothing is run,
-// so things can slip through: an empty list means "couldn't tell", not "harmless".
+// Guesses what a command or script does just by reading it, nothing gets run.
+// An empty list means "couldn't tell", not "harmless".
 //
-// Same rule as signals.js: every repetition in a regex has a limit.
+// Keep every regex repetition bounded, see signals.js.
 import path from 'node:path';
 import { squeeze, withoutComments } from './signals.js';
 
@@ -21,7 +21,7 @@ const CODE_RULES = [
   ['deletes', call(String.raw`\b(?:unlink|unlinkSync|rmSync|rmdirSync|rimraf|shutil\.rmtree|os\.remove|fs\.rm)`)],
   ['starts', call(String.raw`(?<![.\w])exec|\b(?:execSync|execFile|execFileSync|spawn|spawnSync|os\.system|subprocess\.(?:run|Popen|call|check_output))`)],
 ];
-// same calls when the name is built at run time
+// same calls, with the name built at run time
 const COMPUTED_RULES = [
   ['writes', /\b(?:writeFile|writeFileSync|appendFileSync|createWriteStream)\s?\(\s?[A-Za-z_$]/],
   ['deletes', /\b(?:unlinkSync|rmSync|rmdirSync|rimraf|rmtree|os\.remove|fs\.rm)\s?\(\s?[A-Za-z_$]/],
@@ -33,7 +33,7 @@ const NETWORK = /\bfetch\s?\(\s?[^)\s]|\bhttps?\.(?:get|request)\s?\(|\baxios\b|
 const ENV_RE = /\bprocess\.env(?:\.|\[\s?['"])([A-Za-z_]\w{0,60})|\bos\.(?:environ(?:\.get\(|\[)|getenv\()\s?['"]([A-Za-z_]\w{0,60})|\$env:([A-Za-z_]\w{0,60})/g;
 
 function shellEffects(text, add) {
-  // hide quoted text first, or "node -e 'a; b'" would look like two programs
+  // hide quotes first, or "node -e 'a; b'" looks like two programs
   const bare = text.replace(/"[^"\n]{0,2000}"|'[^'\n]{0,2000}'/g, '""');
   for (const segment of bare.split(/&&|\|\||[;|\n&]/, 400)) {
     const words = segment.trim().replace(/^(?:(?:if|then|else|do|sudo|env|exec|nohup|time)\s+|[A-Za-z_]\w{0,60}=\S{0,200}\s+){0,8}/, '').split(' ');
@@ -52,7 +52,7 @@ function shellEffects(text, add) {
   for (const m of text.matchAll(/(?:^|[;&|]\s?)(?:start|xdg-open|open|Start-Process|explorer)\s+(?:""\s+)?([^\s;&|]{1,200})/gim)) add('opens', m[1]);
 }
 
-/** Leave `file` out when the text is a command line. Returns [{ type, target, file? }]. */
+// no `file` means text is a command line. returns [{ type, target, file? }]
 export function findEffects(text, file) {
   const found = new Map();
   const counts = {};

@@ -1,4 +1,4 @@
-// the GitHub Action bit
+// GitHub Action entry point
 import fs from 'node:fs';
 import { applyBaseline, fromDirectory, LEVELS, reaches, readBaseline, scan, summary, toMarkdown, toText } from './index.js';
 import { printable } from './output/report.js';
@@ -13,7 +13,7 @@ try {
 
   const folder = input('path') || '.';
   let result = scan(fromDirectory(folder));
-  // actions/checkout puts stuff in .git, not our business
+  // checkout writes its own stuff in .git, skip it
   result.findings = result.findings.filter((f) => !/^\.git\//i.test(f.file));
   if (input('baseline')) result = applyBaseline(result, readBaseline(input('baseline')));
 

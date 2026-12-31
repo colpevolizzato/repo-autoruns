@@ -1,11 +1,10 @@
-// A source is a list of paths plus a way to read them. Folders, GitHub and the
-// tests each build their own.
+// A list of paths plus a way to read them: folder, GitHub, or a fake one in tests.
 import fs from 'node:fs';
 import path from 'node:path';
 
 const PIECE = 8 * 1024 * 1024;
-const OVERLAP = 4096; // longer than anything a regex in the scan can match
-export const MAX_TEXT = 256 * 1024 * 1024; // for config files, which are parsed whole
+const OVERLAP = 4096; // longer than any regex match
+export const MAX_TEXT = 256 * 1024 * 1024; // configs are parsed whole
 
 export class SourceError extends Error {}
 
@@ -16,18 +15,16 @@ export class Source {
     this.notes = notes;
     this.readFn = readFn;
     this.cache = new Map();
-    // windows and mac ignore case, so .VSCode/Tasks.json works too
+    // Windows and Mac ignore case, so .VSCode/Tasks.json works too
     this.byLower = new Map(paths.map((p) => [p.toLowerCase(), p]));
   }
 
-  // real spelling of the path, or undefined
   find(p) {
     const norm = path.posix.normalize(p.replaceAll('\\', '/')).replace(/^\.\//, '');
     return norm.startsWith('../') ? undefined : this.byLower.get(norm.toLowerCase());
   }
 
-  // the whole file as one string. null = couldn't read it, or far too big to
-  // be a config file (the scan then says so)
+  // null if unreadable or way too big for a config (the scan reports it)
   read(p) {
     if (this.cache.has(p)) return this.cache.get(p);
     const buf = this.readFn(p);
@@ -36,7 +33,7 @@ export class Source {
     return text;
   }
 
-  // the file in overlapping pieces, any size. null = couldn't read it
+  // any size, in overlapping pieces
   pieces(p) {
     const buf = this.readFn(p);
     return buf === null ? null : slices(buf.length, (from, length) => buf.toString('utf8', from, from + length));
@@ -55,7 +52,7 @@ export function fromObject(files, label = 'test') {
   return new Source(label, Object.keys(files), (p) => Buffer.from(files[p]));
 }
 
-// fs.readSync may return less than asked, so keep going
+// readSync can return less than you asked for
 export function readAt(fd, position, length) {
   const buf = Buffer.alloc(length);
   let done = 0;

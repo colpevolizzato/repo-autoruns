@@ -1,4 +1,3 @@
-// Colours, fonts, icon.
 use std::path::Path;
 use std::sync::Arc;
 
@@ -25,7 +24,7 @@ pub fn ok_colour(dark: bool) -> Color32 {
 }
 
 pub fn setup(ctx: &egui::Context) {
-    // use the Windows fonts when they're there, egui's own otherwise
+    // Windows fonts if they're there
     let mut fonts = egui::FontDefinitions::default();
     for (name, file, family) in [
         ("ui", "segoeui.ttf", egui::FontFamily::Proportional),
@@ -47,7 +46,7 @@ pub fn setup(ctx: &egui::Context) {
         style.text_styles.insert(TextStyle::Small, FontId::proportional(12.0));
         style.text_styles.insert(TextStyle::Monospace, FontId::monospace(13.0));
         style.spacing.button_padding = egui::vec2(10.0, 4.0);
-        // the default grey for secondary text is hard to read
+        // egui's grey is too faint to read
         style.visuals.weak_text_color = Some(Color32::from_gray(if style.visuals.dark_mode { 155 } else { 95 }));
         let widgets = &mut style.visuals.widgets;
         for w in [
@@ -62,7 +61,7 @@ pub fn setup(ctx: &egui::Context) {
     });
 }
 
-// a tiny "play" mark, drawn here so there is no image file to ship
+// little play triangle, so there is no .ico to ship
 pub fn icon() -> egui::IconData {
     let size = 32u32;
     let mut rgba = Vec::with_capacity((size * size * 4) as usize);

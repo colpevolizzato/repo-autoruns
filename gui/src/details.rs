@@ -1,4 +1,3 @@
-// The right side of the window.
 use std::path::Path;
 
 use eframe::egui::{self, RichText};
@@ -73,7 +72,7 @@ pub fn show(ui: &mut egui::Ui, f: &Finding, root: Option<&Path>) {
                 "Can't tell from reading it: open the file yourself.",
             ));
         } else {
-            // the verb stays at the top, next to the first of its targets
+            // keep the verb at the top when the targets wrap
             for (kind, targets) in f.grouped() {
                 ui.horizontal_top(|ui| {
                     let width = egui::vec2(110.0, 18.0);

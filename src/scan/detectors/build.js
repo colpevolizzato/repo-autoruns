@@ -1,4 +1,4 @@
-// Build tools, which IDEs often start on their own: Cargo, Gradle, Maven, MSBuild
+// IDEs like to start these on their own
 import { checkEnv, entries, toml, wholeFile } from './helpers.js';
 
 function cargo(ctx, config) {

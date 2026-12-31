@@ -1,5 +1,5 @@
-// From a command to everything it ends up running: the scripts it names, the
-// npm scripts it calls, and the files those load in turn.
+// Follows a command to the scripts it names, the npm scripts it calls and
+// whatever those load.
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { parseJsonc } from '../input/parse.js';
@@ -15,7 +15,7 @@ const CONFIG = /\.(?:json|ya?ml|toml|md|lock)$/i;
 const JAVASCRIPT = /\.[cm]?[jt]sx?$/i;
 const SUFFIXES = ['', '.js', '.mjs', '.cjs', '.ts', '.py', '/index.js', '/index.ts', '/__main__.py'];
 
-// the many ways to write "the project folder"
+// all the ways of writing "the project folder"
 const FOLDER_NAMES = [
   'workspaceFolder', 'workspaceRoot', 'containerWorkspaceFolder', 'localWorkspaceFolder', 'CLAUDE_PROJECT_DIR',
   'GEMINI_PROJECT_DIR', 'CURSOR_PROJECT_DIR', 'PWD', 'INIT_CWD', 'MSBuildProjectDirectory', 'MSBuildThisFileDirectory',
@@ -37,7 +37,7 @@ const PYTHON_MODULE = /\bpython[\d.]{0,10}\s+-m\s+([\w.]+)/g;
 
 const effectKey = (e) => `${e.type}\0${e.target}`;
 
-/** One per scan: remembers every file it has already read. */
+// one per scan, so no file gets read twice
 export class Follower {
   constructor(source) {
     this.source = source;
@@ -46,11 +46,8 @@ export class Follower {
     this.refs = new Map();
   }
 
-  /**
-   * Check a command, then whatever it pulls in.
-   * `base` is the project folder, `include` lists files to check anyway, and
-   * without `follow` the command is just a setting, not something to run.
-   */
+  // Check a command and everything it pulls in. `base` is the project folder,
+  // `include` are extra files to check, follow=false for plain settings.
   inspect({ command, base, cwd, include, follow }) {
     const signals = command ? findSignals(command) : [];
     const effects = command && follow ? findEffects(command) : [];
@@ -101,7 +98,6 @@ export class Follower {
     return { signals, does: tidy(effects), files: [...files], truncated };
   }
 
-  /** What a file looks like, without following it. */
   fileInfo(file) {
     let info = this.files.get(file);
     if (!info) this.files.set(file, (info = this.examine(file)));
@@ -116,7 +112,7 @@ export class Follower {
     let binary;
     for (const text of pieces ?? []) {
       hash.update(text);
-      binary ??= text.includes('\0'); // the first piece is enough to tell
+      binary ??= text.includes('\0'); // first piece is enough
       if (binary) continue;
       for (const s of findSignals(text, file)) signals.set(s.id, s);
       for (const e of findEffects(text, file)) effects.set(effectKey(e), e);
@@ -143,8 +139,7 @@ export class Follower {
     return refs;
   }
 
-  // Which repo files does this command (or script, when there's a file) run?
-  // Best guess, not a real shell parser.
+  // which repo files does this run? best guess, it's not a real shell parser
   references(text, dirs, file) {
     return file && JAVASCRIPT.test(file) ? this.jsReferences(text, dirs) : this.shellReferences(text, dirs, file);
   }
@@ -177,8 +172,8 @@ export class Follower {
       if (!word || word.startsWith('-') || word.includes('://')) continue;
       const hit = this.look(word, dirs);
       if (!hit) continue;
-      // in a command follow any file, that "font" may well be javascript.
-      // inside scripts only follow actual code
+      // from a command follow any file, that "font" may well be javascript.
+      // from inside a script only follow code
       const worthIt = CODE.test(hit) || !path.posix.extname(hit) || (!file && !CONFIG.test(hit));
       if (worthIt) found.add(hit);
     }
@@ -202,7 +197,7 @@ export class Follower {
         const manifest = this.source.find(path.posix.join(dir, 'package.json'));
         scripts = manifest && parseJsonc(this.source.read(manifest) ?? '').scripts;
       } catch {
-        // broken, the package.json check already complains
+        // broken package.json, already reported
       }
       scripts = typeof scripts === 'object' && scripts !== null ? scripts : {};
       this.scripts.set(dir, scripts);
@@ -211,7 +206,7 @@ export class Follower {
   }
 }
 
-// no repeats, in the order the report shows them
+// dedupe, keep report order
 function tidy(effects) {
   const unique = new Map();
   for (const e of effects) if (!unique.has(effectKey(e))) unique.set(effectKey(e), e);

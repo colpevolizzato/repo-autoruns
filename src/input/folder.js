@@ -1,4 +1,3 @@
-// Reading a folder on this computer.
 import fs from 'node:fs';
 import path from 'node:path';
 import { MAX_TEXT, readAt, slices, Source, SourceError } from './source.js';
@@ -32,7 +31,7 @@ export function fromDirectory(dir) {
       let isDir = e.isDirectory();
       let isFile = e.isFile();
       if (e.isSymbolicLink()) {
-        // .vscode can be a symlink so follow it, just never out of the folder
+        // .vscode can be a symlink, so follow it, but never out of the folder
         try {
           childAbs = fs.realpathSync(childAbs);
           if (!inside(childAbs)) continue;
@@ -77,7 +76,7 @@ class FolderSource extends Source {
       const file = open(p);
       if (!file) return null;
       try {
-        // one byte over the limit is enough for read() to refuse it
+        // one byte too many, so read() says no
         return readAt(file.fd, 0, Math.min(file.size, MAX_TEXT + 1));
       } catch {
         return null;
@@ -88,7 +87,7 @@ class FolderSource extends Source {
     this.open = open;
   }
 
-  // reads one piece at a time, so a 10 GB file costs no more memory than a small one
+  // piece by piece, a 10 GB file shouldn't need 10 GB of RAM
   pieces(p) {
     const file = this.open(p);
     if (!file) return null;

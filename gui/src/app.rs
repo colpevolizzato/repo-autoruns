@@ -1,4 +1,3 @@
-// The window: what it remembers, and where everything goes.
 use std::sync::mpsc;
 
 use eframe::egui::{self, Color32, RichText};
@@ -47,7 +46,7 @@ impl App {
     }
 
     fn start(&mut self, ctx: &egui::Context) {
-        // "copy as path" in Explorer adds quotes
+        // Explorer's "copy as path" adds quotes
         let target = self.target.trim().trim_matches('"').to_string();
         if target.is_empty() || self.pending.is_some() {
             return;
@@ -74,7 +73,7 @@ impl App {
         self.pending = None;
         match answer {
             Ok(report) => {
-                // start on the worst thing found
+                // open on the worst one
                 self.selected = report
                     .findings
                     .iter()
@@ -88,7 +87,6 @@ impl App {
         }
     }
 
-    // indexes of the findings that pass the filters, grouped the way they're listed
     fn visible(&self) -> Vec<usize> {
         let Some(report) = &self.report else { return Vec::new() };
         let needle = self.filter.to_lowercase();
@@ -206,7 +204,7 @@ impl App {
             ui.weak(t("Nessuna voce con questi filtri.", "Nothing matches these filters."));
             return;
         }
-        // keep the selection on something that is actually listed
+        // don't leave a hidden row selected
         if !visible.contains(&self.selected) {
             self.selected = visible[0];
         }

@@ -1,4 +1,3 @@
-// Runs the scanner that is packed into this program.
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -6,7 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use crate::report::{self, Report};
 use crate::words::t;
 
-// The scanner travels inside the program, so the .exe works from anywhere.
+// the JS goes inside the exe, so it runs from any folder
 macro_rules! packed {
     ($path:literal) => {
         ($path, include_str!(concat!("../../", $path)))
@@ -39,8 +38,8 @@ const ENGINE: &[(&str, &str)] = &[
     packed!("src/target.js"),
 ];
 
-// Unpacked into a brand new temporary folder for each scan and removed after,
-// so nobody can leave a doctored copy there for us to run.
+// Fresh temp folder every time, deleted after. With a fixed one, somebody
+// could leave their own copy in there for us to run.
 struct Unpacked(PathBuf);
 
 impl Unpacked {
@@ -50,7 +49,7 @@ impl Unpacked {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let dir = std::env::temp_dir().join(format!("repo-autoruns-{}-{stamp}", std::process::id()));
-        std::fs::create_dir(&dir)?; // fails if something is already there
+        std::fs::create_dir(&dir)?; // fails if it's already there
         let unpacked = Unpacked(dir);
         for (name, content) in ENGINE {
             let path = unpacked.0.join(name);
@@ -69,7 +68,7 @@ impl Drop for Unpacked {
     }
 }
 
-// relative folders are relative to where the program is
+// relative paths start next to the exe
 pub fn home() -> PathBuf {
     std::env::current_exe()
         .ok()
@@ -123,7 +122,7 @@ mod tests {
                     continue;
                 }
                 let name = format!("src/{}", path.strip_prefix(&src).unwrap().display()).replace('\\', "/");
-                // the GitHub Action is not part of the program
+                // action.js is only for CI, the app doesn't need it
                 assert!(
                     name == "src/action.js" || ENGINE.iter().any(|(packed, _)| *packed == name),
                     "{name} is missing from ENGINE"

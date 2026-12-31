@@ -1,11 +1,10 @@
-// AI coding agents: hooks, MCP servers, permissions, instructions
 import { hiddenText } from '../signals.js';
 import { checkEnv, commandLine, entries, isObject, json, mcpFile, mcpServers, toml } from './helpers.js';
 
 const COMMAND_KEYS = ['command', 'commandWindows', 'command_windows', 'bash', 'powershell', 'exec'];
 
-// Every agent nests its hooks differently, so just walk the whole thing and
-// grab anything that looks like a command
+// every agent nests hooks its own way, so walk the whole thing and take
+// anything that looks like a command
 function hooks(ctx, agent, config) {
   const visit = (node, event) => {
     if (Array.isArray(node)) node.forEach((n) => visit(n, event));
@@ -79,7 +78,7 @@ function codex(ctx, config) {
   mcpServers(ctx, 'Codex', config.mcp_servers);
 }
 
-// the files agents read on their own, looking for text you can't see
+// agents read these on their own. look for text you can't see
 const INSTRUCTIONS = new RegExp(
   `(?:^|/)(?:${[
     'claude(?:\\.local)?\\.md',
